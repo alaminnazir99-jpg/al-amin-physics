@@ -1,4 +1,34 @@
 
+function isStudentCourseEnrolled(level) {
+    const targetLvl = level || currentLevel || 'class8';
+    if (window.isDirector || 
+        localStorage.getItem('is_director_logged_in') === 'true' || 
+        sessionStorage.getItem('is_director_logged_in') === 'true' || 
+        localStorage.getItem('alamin_director_session') !== null) {
+        return true;
+    }
+
+    const active = (typeof window.getActiveStudentSession === 'function') 
+        ? window.getActiveStudentSession() 
+        : (window.studentUser || null);
+    const studentIdOrPhone = active ? (active.phone || active.id) : null;
+
+    if (targetLvl === 'class8') {
+        return window.C8_MCQ_MASTER ? window.C8_MCQ_MASTER.isStudentEnrolled(studentIdOrPhone) : false;
+    } else if (targetLvl === 'ssc') {
+        return window.MCQ_MASTER ? window.MCQ_MASTER.isStudentEnrolled(studentIdOrPhone) : false;
+    } else {
+        try {
+            const generalEnrolled = JSON.parse(localStorage.getItem('alamin_mcq_enrolled_students') || '[]');
+            return studentIdOrPhone ? generalEnrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone) : false;
+        } catch(e) {
+            return false;
+        }
+    }
+}
+window.isStudentCourseEnrolled = isStudentCourseEnrolled;
+
+
 /* ===================================================
    CHAPTER EXAM LOCKING & COURSE REFERRAL LOGIC
 =================================================== */
@@ -66,32 +96,18 @@ function hasFullSimulationAccess(level = currentLevel) {
         : (window.studentUser || null);
     const studentIdOrPhone = active ? (active.phone || active.id) : null;
 
-    // 1. Standalone simulation lab purchase
-    try {
-        const simEnrolled = JSON.parse(localStorage.getItem('alamin_sim_lab_enrolled_students') || '[]');
-        if (studentIdOrPhone && simEnrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone)) {
-            return true;
+    if (level === 'class8') {
+        return window.C8_MCQ_MASTER ? window.C8_MCQ_MASTER.isStudentEnrolled(studentIdOrPhone) : false;
+    } else if (level === 'ssc') {
+        return window.MCQ_MASTER ? window.MCQ_MASTER.isStudentEnrolled(studentIdOrPhone) : false;
+    } else if (level === 'hsc1' || level === 'hsc2') {
+        try {
+            const generalEnrolled = JSON.parse(localStorage.getItem('alamin_mcq_enrolled_students') || '[]');
+            return studentIdOrPhone ? generalEnrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone) : false;
+        } catch(e) {
+            return false;
         }
-    } catch(e) {}
-
-    // 2. Class 8 course unlocks simulation lab
-    if (window.C8_MCQ_MASTER && window.C8_MCQ_MASTER.isStudentEnrolled(studentIdOrPhone)) {
-        return true;
     }
-
-    // 3. SSC course unlocks simulation lab
-    if (window.MCQ_MASTER && window.MCQ_MASTER.isStudentEnrolled(studentIdOrPhone)) {
-        return true;
-    }
-
-    // 4. HSC / general course unlocks simulation lab
-    try {
-        const generalEnrolled = JSON.parse(localStorage.getItem('alamin_mcq_enrolled_students') || '[]');
-        if (studentIdOrPhone && generalEnrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone)) {
-            return true;
-        }
-    } catch(e) {}
-
     return false;
 }
 
@@ -362,22 +378,11 @@ let transactionsStore = lsGet(LS.TRANSACTIONS, [
 ]);
 
 // Leaderboard Database
-const LEADERBOARD_SEED = [
-    { rank: 1, name: "তানভীর আহমেদ", class: "SSC (নবম-দশম)", exams: 12, points: 58, badge: "🥇 ১ম" },
-    { rank: 2, name: "সাদিয়া জাহান", class: "HSC ১ম পত্র", exams: 10, points: 49, badge: "🥈 ২য়" },
-    { rank: 3, name: "আরিফুর রহমান", class: "SSC (নবম-দশম)", exams: 9,  points: 44, badge: "🥉 ৩য়" },
-    { rank: 4, name: "নাজমুল হোসেন", class: "HSC ২য় পত্র", exams: 8,  points: 39, badge: "৪র্থ" },
-    { rank: 5, name: "ফারিহা তাসনিম", class: "অষ্টম বিজ্ঞান", exams: 7, points: 35, badge: "৫ম" },
-    { rank: 6, name: "মেহেদী হাসান", class: "SSC (নবম-দশম)", exams: 6, points: 29, badge: "৬ষ্ঠ" }
-];
+// Leaderboard Database (Demo data removed - Real data populated from exam attempts)
+const LEADERBOARD_SEED = [];
 
-// Live Social Stream
-const SOCIAL_ACTIVITY_SEED = [
-    { user: "তানভীর আহমেদ", action: "'বল ও গতি' পরীক্ষায় ৫-এ ৫ পেয়েছে", time: "২ মিনিট আগে", icon: "fa-trophy", color: "amber" },
-    { user: "সাদিয়া জাহান", action: "প্রো ভার্চুয়াল ল্যাবে সার্কিট পরীক্ষা সফল করেছে", time: "১২ মিনিট আগে", icon: "fa-bolt", color: "blue" },
-    { user: "রাকিবুল হাসান", action: "'কাজ, ক্ষমতা ও শক্তি' অধ্যায়ের হ্যান্ডনোট ডাউনলোড করেছে", time: "২৫ মিনিট আগে", icon: "fa-file-pdf", color: "emerald" },
-    { user: "সায়মা করিম", action: "নতুন অ্যাকাউন্ট খুলে পদার্থবিজ্ঞান প্রস্তুতি শুরু করেছে", time: "৪০ মিনিট আগে", icon: "fa-user-plus", color: "purple" }
-];
+// Live Social Stream (Demo data removed)
+const SOCIAL_ACTIVITY_SEED = [];
 
 // Simulation State
 let simMode          = 'pendulum';
@@ -486,20 +491,18 @@ function hideAllAppViews() {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
     });
-    // Remove nav active styles
-    ['ssc','hsc1','hsc2','class8'].forEach(k => {
-        const btn = document.getElementById(`nav-${k}`);
+
+    // Reset Top Platform Navigation Buttons to inactive light style
+    const navButtons = [
+        document.getElementById('nav-lms-home'),
+        document.getElementById('nav-leaderboard'),
+        document.getElementById('nav-profile-btn')
+    ];
+    navButtons.forEach(btn => {
         if (btn) {
-            btn.classList.remove('nav-active', 'text-white', 'bg-blue-600');
-            btn.classList.add('text-slate-700');
+            btn.className = "nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 hover:text-slate-900 hover:bg-white/80 transition flex items-center gap-1.5";
         }
     });
-    const lmsHomeBtn = document.getElementById('nav-lms-home');
-    if (lmsHomeBtn) lmsHomeBtn.classList.remove('bg-blue-600', 'text-white');
-    const lbBtn = document.getElementById('nav-leaderboard');
-    if (lbBtn) lbBtn.classList.remove('bg-amber-600', 'text-white');
-    const pfBtn = document.getElementById('nav-profile-btn');
-    if (pfBtn) pfBtn.classList.remove('bg-emerald-600', 'text-white');
 }
 
 function setAppView(viewMode, params = {}, isPop = false) {
@@ -526,32 +529,33 @@ function setAppView(viewMode, params = {}, isPop = false) {
         if (siteHeader) siteHeader.classList.remove('hidden');
         if (compactHeader) compactHeader.classList.add('hidden');
 
-        if (viewMode === 'dashboard') {
-            const subhome = document.getElementById('lms-subhomepage');
-            if (subhome) subhome.classList.remove('hidden');
-            const lmsHomeBtn = document.getElementById('nav-lms-home');
-            if (lmsHomeBtn) lmsHomeBtn.classList.add('bg-blue-600', 'text-white');
-        } else if (viewMode === 'profile') {
-            const view = document.getElementById('student-profile-view');
-            if (view) view.classList.remove('hidden');
-            const pfBtn = document.getElementById('nav-profile-btn');
-            if (pfBtn) pfBtn.classList.add('bg-emerald-600', 'text-white');
-            renderStudentProfileData();
-        } else if (viewMode === 'leaderboard') {
-            const view = document.getElementById('leaderboard-view');
-            if (view) view.classList.remove('hidden');
-            const lbBtn = document.getElementById('nav-leaderboard');
-            if (lbBtn) lbBtn.classList.add('bg-amber-600', 'text-white');
-            renderLeaderboardData('all');
-            renderSocialActivityFeed();
-        } else if (viewMode === 'director') {
-            const view = document.getElementById('director-executive-view');
-            if (view) view.classList.remove('hidden');
-            renderDirectorDashboardData();
-        } else if (viewMode === 'aggregator') {
-            const aggView = document.getElementById('global-aggregator-view');
-            if (aggView) aggView.classList.remove('hidden');
-        }
+        const activeDarkClass = "nav-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white shadow-md transition flex items-center gap-1.5 ring-1 ring-slate-800";
+    if (viewMode === 'dashboard') {
+        const subhome = document.getElementById('lms-subhomepage');
+        if (subhome) subhome.classList.remove('hidden');
+        const lmsHomeBtn = document.getElementById('nav-lms-home');
+        if (lmsHomeBtn) lmsHomeBtn.className = activeDarkClass;
+    } else if (viewMode === 'profile') {
+        const view = document.getElementById('student-profile-view');
+        if (view) view.classList.remove('hidden');
+        const pfBtn = document.getElementById('nav-profile-btn');
+        if (pfBtn) pfBtn.className = activeDarkClass;
+        renderStudentProfileData();
+    } else if (viewMode === 'leaderboard') {
+        const view = document.getElementById('leaderboard-view');
+        if (view) view.classList.remove('hidden');
+        const lbBtn = document.getElementById('nav-leaderboard');
+        if (lbBtn) lbBtn.className = activeDarkClass;
+        renderLeaderboardData('all');
+        renderSocialActivityFeed();
+    } else if (viewMode === 'director') {
+        const view = document.getElementById('director-executive-view');
+        if (view) view.classList.remove('hidden');
+        renderDirectorDashboardData();
+    } else if (viewMode === 'aggregator') {
+        const aggView = document.getElementById('global-aggregator-view');
+        if (aggView) aggView.classList.remove('hidden');
+    }
     }
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -812,7 +816,7 @@ function renderChapterData() {
     const chapTitleEl = document.getElementById('current-chapter-title');
     if (chapTitleEl) chapTitleEl.textContent = chap.title;
     const chapDescEl = document.getElementById('current-chapter-desc');
-    if (chapDescEl) chapDescEl.textContent = chap.desc;
+    if (chapDescEl) { chapDescEl.textContent = ''; chapDescEl.classList.add('hidden'); }
     const chapterSelect = document.getElementById('chapter-select');
     if (chapterSelect) chapterSelect.value = currentChapterIndex;
 
@@ -2067,7 +2071,7 @@ function renderChapterExamSets() {
     }
 
     const totalQs = sets.reduce((acc, s) => acc + (s.questions ? s.questions.length : s.qCount), 0);
-    if (totalBadge) totalBadge.textContent = `${totalQs}টি MCQ`;
+    if (totalBadge) { totalBadge.textContent = ''; totalBadge.parentElement?.classList.add('hidden'); }
 
     const isEnrolled = isStudentCourseEnrolled(currentLevel);
 
@@ -3588,20 +3592,33 @@ function renderLeaderboardData(filter) {
     if (!tbody) return;
 
     let list = [...LEADERBOARD_SEED];
-    if (studentUser) {
+    const activeStudent = (typeof getActiveStudentSession === 'function') ? getActiveStudentSession() : (window.studentUser || null);
+    if (activeStudent) {
         list.unshift({
             rank: "👑 আপনি",
-            name: `${studentUser.name} (My Profile)`,
-            class: "SSC (নবম-দশম)",
-            exams: 8,
-            points: 42,
-            badge: "🏆 ৪র্থ"
+            name: `${activeStudent.name || 'শিক্ষার্থী'} (My Profile)`,
+            class: (currentLevel === 'class8' ? "অষ্টম বিজ্ঞান" : (currentLevel === 'ssc' ? "SSC (নবম-দশম)" : "HSC")),
+            exams: 1,
+            points: 15,
+            badge: "🏆 শীর্ষ তালিকা"
         });
     }
 
     if (filter === 'ssc')  list = list.filter(item => item.class.includes('SSC'));
     if (filter === 'hsc1') list = list.filter(item => item.class.includes('HSC ১'));
     if (filter === 'hsc2') list = list.filter(item => item.class.includes('HSC ২'));
+    if (filter === 'class8') list = list.filter(item => item.class.includes('অষ্টম'));
+
+    if (list.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" class="py-8 text-center text-slate-500 font-bold text-xs sm:text-sm">
+                    <i class="fa-solid fa-trophy text-amber-400 mr-2"></i> এখনো কোনো শিক্ষার্থী পরীক্ষা সম্পন্ন করেনি। যেকোনো মডেল টেস্ট দিয়ে প্রথম স্থান অর্জন করো!
+                </td>
+            </tr>
+        `;
+        return;
+    }
 
     tbody.innerHTML = list.map((item, idx) => `
         <tr class="hover:bg-slate-50 transition ${item.name.includes('(My Profile)') ? 'bg-amber-50/70 font-bold' : ''}">
@@ -3617,393 +3634,6 @@ function renderLeaderboardData(filter) {
             <td class="py-3 text-right font-black text-blue-600">${item.points} pts</td>
         </tr>
     `).join('');
-}
-
-function renderSocialActivityFeed() {
-    const container = document.getElementById('live-social-feed-container');
-    if (!container) return;
-
-    container.innerHTML = SOCIAL_ACTIVITY_SEED.map(item => `
-        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex items-start gap-3">
-            <div class="w-7 h-7 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xs mt-0.5">
-                <i class="fa-solid ${item.icon}"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-                <p class="text-slate-800 leading-snug"><strong class="font-bold text-slate-900">${item.user}</strong> ${item.action}</p>
-                <span class="text-[10px] text-slate-400 mt-0.5 block">${item.time}</span>
-            </div>
-        </div>
-    `).join('');
-}
-
-/* ===================================================
-   DIRECTOR EXECUTIVE & ADMIN SUITE
-=================================================== */
-function renderDirectorDashboardData() {
-    const tbody = document.getElementById('director-trx-table-body');
-    if (!tbody) return;
-
-    tbody.innerHTML = transactionsStore.map(tx => `
-        <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 text-slate-500 font-mono">${tx.date}</td>
-            <td class="py-3">
-                <p class="font-bold text-slate-800">${tx.studentName}</p>
-                <span class="text-[10px] text-slate-400 font-mono">${tx.phone}</span>
-            </td>
-            <td class="py-3 text-slate-700 font-medium">${tx.item}</td>
-            <td class="py-3 font-mono">
-                <span class="font-bold text-slate-800">${tx.trx}</span>
-                <span class="text-[10px] text-pink-600 block">${tx.method}</span>
-            </td>
-            <td class="py-3 font-black text-emerald-600">${tx.amount}</td>
-            <td class="py-3 text-right">
-                ${tx.status === 'Approved' 
-                    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Approved</span>`
-                    : `<button onclick="approveTransaction('${tx.id}')" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold transition">অ্যাপ্রুভ</button>`
-                }
-            </td>
-        </tr>
-    `).join('');
-}
-
-function approveTransaction(txId) {
-    const item = transactionsStore.find(t => t.id === txId);
-    if (item) {
-        item.status = 'Approved';
-        lsSet(LS.TRANSACTIONS, transactionsStore);
-        renderDirectorDashboardData();
-        alert(`ট্রানজেকশন ${txId} (${item.studentName}) সফলভাবে অ্যাপ্রুভ করা হয়েছে!`);
-    }
-}
-
-function saveAdminPermissions() {
-    adminPermsStore.paymentApprove = document.getElementById('perm-payment-approve').checked;
-    adminPermsStore.examCreate = document.getElementById('perm-exam-create').checked;
-    adminPermsStore.contentUpload = document.getElementById('perm-content-upload').checked;
-    adminPermsStore.viewRevenue = document.getElementById('perm-view-revenue').checked;
-    lsSet(LS.ADMIN_PERMS, adminPermsStore);
-    alert('অ্যাডমিন পারমিশন সফলভাবে আপডেট করা হয়েছে!');
-}
-
-function exportStudentsCsv() {
-    let csv = "ID,Name,Phone,Class,Status\n";
-    LEADERBOARD_SEED.forEach((s, idx) => {
-        csv += `${idx+1},"${s.name}","017XXXXXXXX","${s.class}","Active"\n`;
-    });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Alamin_Physics_Students_${Date.now()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
-
-function exportFinanceReport() {
-    alert('মাসিক আয়-ব্যয় রিপোর্ট (PDF) জেনারেট হচ্ছে...\nমোট রেভিনিউ: ৳ ১,২৪,৫০০\nমোট এনরোলমেন্ট: ৫৮টি\nপ্রো ভার্চুয়াল ল্যাব বিক্রয়: ৳ ৩১,২০০');
-}
-
-/* ===================================================
-   BULK PHYSICS EXAM CREATOR & OMR STUDIO
-=================================================== */
-let parsedExamQuestions = [];
-
-function openExamStudioModal() {
-    document.getElementById('exam-studio-modal')?.classList.remove('hidden');
-}
-
-function closeExamStudioModal() {
-    document.getElementById('exam-studio-modal')?.classList.add('hidden');
-}
-
-function loadSamplePhysicsQuestions() {
-    const sample = `১. একটি গাড়ির বেগ 10 s এ 20 m/s থেকে বৃদ্ধি পেয়ে 50 m/s হলো। গাড়িটির ত্বরণ কত?
-(ক) 2 m/s²
-(খ) 3 m/s²
-(গ) 5 m/s²
-(ঘ) 30 m/s²
-
-২. নিক্ষিপ্ত বস্তুর ক্ষেত্রে সর্বোচ্চ উচ্চতায় বেগ কত?
-(ক) 9.8 m/s
-(খ) 0 m/s
-(গ) 4.9 m/s
-(ঘ) অসীম
-
-৩. $s = ut + \\frac{1}{2}at^2$ সমীকরণে ত্বরণ $a=0$ হলে নিচের কোনটি সত্য?
-(ক) $s = vt$
-(খ) $v = u$
-(গ) ক ও খ উভয়ই
-(ঘ) কোনটিই নয়
-
-৪. 50 N বল 10 kg ভরের একটি স্থির বস্তুর উপর 4 s কাজ করলে শেষবেগ কত হবে?
-(ক) 10 m/s
-(খ) 20 m/s
-(গ) 40 m/s
-(ঘ) 50 m/s`;
-    document.getElementById('bulk-questions-raw').value = sample;
-}
-
-function parseRawQuestionsToOMR() {
-    const raw = document.getElementById('bulk-questions-raw').value.trim();
-    if (!raw) { alert('অনুগ্রহ করে প্রশ্ন পেস্ট করুন!'); return; }
-
-    const rawBlocks = raw.split(/\n\s*\n/);
-    parsedExamQuestions = [];
-
-    rawBlocks.forEach((block, idx) => {
-        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-        if (lines.length >= 2) {
-            const questionText = lines[0];
-            const optionLines = lines.slice(1);
-            const options = [];
-
-            optionLines.forEach(opt => {
-                const cleaned = opt.replace(/^\([কখগঘabcdABCD]\)|\b[কখগঘabcdABCD][\.\)]/g, '').trim();
-                options.push(cleaned || opt);
-            });
-
-            parsedExamQuestions.push({
-                q: questionText,
-                options: options.length >= 4 ? options.slice(0, 4) : ["ক", "খ", "গ", "ঘ"],
-                correct: 0,
-                exp: "সঠিক উত্তর ও সমীকরণ আল আমিন স্যারের ওএমআর উত্তরপত্র অনুযায়ী নির্ধারিত।"
-            });
-        }
-    });
-
-    if (parsedExamQuestions.length === 0) {
-        alert('প্রশ্ন ফরম্যাট করা সম্ভব হয়নি। নমুনা প্রশ্ন দেখে ফরম্যাট করুন।');
-        return;
-    }
-
-    // Render OMR Sheet
-    const omrBox = document.getElementById('omr-key-setup-box');
-    const grid = document.getElementById('omr-questions-grid');
-    const badge = document.getElementById('omr-parsed-count-badge');
-    omrBox.classList.remove('hidden');
-    badge.textContent = `${parsedExamQuestions.length}টি প্রশ্ন প্রস্তুত`;
-
-    grid.innerHTML = parsedExamQuestions.map((qItem, qIdx) => `
-        <div class="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-2">
-            <p class="font-bold text-slate-800 text-xs">${qItem.q}</p>
-            <div class="flex items-center gap-4 text-xs pt-1">
-                <span class="font-bold text-slate-500">ওএমআর উত্তর নির্বাচন:</span>
-                <div class="flex gap-3">
-                    ${['ক (A)', 'খ (B)', 'গ (C)', 'ঘ (D)'].map((lbl, oIdx) => `
-                        <label class="flex items-center gap-1.5 cursor-pointer p-1.5 rounded-lg border border-slate-200 hover:border-blue-400">
-                            <input type="radio" name="omr_ans_${qIdx}" value="${oIdx}" ${oIdx === 0 ? 'checked' : ''} onchange="setOmrAnswerKey(${qIdx}, ${oIdx})" class="accent-blue-600">
-                            <span class="font-bold text-slate-700 text-[11px]">${lbl}</span>
-                        </label>
-                    `).join('')}
-                </div>
-            </div>
-        </div>
-    `).join('');
-}
-
-function setOmrAnswerKey(qIdx, optIdx) {
-    if (parsedExamQuestions[qIdx]) {
-        parsedExamQuestions[qIdx].correct = optIdx;
-    }
-}
-
-function publishExamFromStudio() {
-    if (parsedExamQuestions.length === 0) {
-        alert('আগে প্রশ্ন পেস্ট করে ওএমআর গ্রিড তৈরি করুন!');
-        return;
-    }
-    const chap = document.getElementById('bulk-exam-chapter').value;
-    const title = document.getElementById('bulk-exam-title').value;
-
-    // Overwrite or append to EXAM_BANK
-    EXAM_BANK.length = 0;
-    parsedExamQuestions.forEach(q => EXAM_BANK.push(q));
-    initExamQuestions();
-
-    closeExamStudioModal();
-    alert(`অসাধারণ! "${title}" পরীক্ষাটি ওএমআর উত্তরমালাসহ সফলভাবে প্রস্তুত হয়েছে!\nমোট প্রশ্ন: ${parsedExamQuestions.length}টি। এখন শিক্ষার্থীরা পরীক্ষা দিতে পারবে।`);
-    goToSpecificChapterAndTab('ssc', 1, 'exam');
-}
-
-
-
-/* ===================================================
-   SSC PHYSICS MCQ MASTER COURSE CONTROLLER & RUNNER
-=================================================== */
-let currentMasterExamFilter = 'all';
-let currentMasterExamAttempt = null;
-let antiCheatViolationCount = 0;
-let antiCheatHandlerBound = false;
-
-function initMasterCourseHub() {
-    const isClass8 = (typeof currentLevel !== 'undefined' && currentLevel === 'class8');
-    const student = (typeof getActiveStudentSession === 'function') ? getActiveStudentSession() : null;
-    const studentIdOrPhone = student ? (student.phone || student.id) : null;
-
-    const courseObj = isClass8 ? window.C8_MCQ_MASTER : window.MCQ_MASTER;
-    if (!courseObj) return;
-
-    const isEnrolled = courseObj.isStudentEnrolled(studentIdOrPhone);
-
-    // Update hub title & subtitle
-    const hubTitleEl = document.querySelector('#master-course-hub h2');
-    const hubSubEl = document.querySelector('#master-course-hub p');
-    if (hubTitleEl) {
-        hubTitleEl.innerHTML = isClass8
-            ? '<i class="fa-solid fa-crown text-amber-500"></i> ৮ম শ্রেণি বিজ্ঞান MCQ Master Course'
-            : '<i class="fa-solid fa-crown text-amber-500"></i> SSC Physics MCQ Master Course';
-    }
-    if (hubSubEl) {
-        hubSubEl.textContent = isClass8
-            ? '৭২টি স্পেশাল মডেল টেস্ট • ১,৪৭০টি প্রশ্ন • ১৪টি অধ্যায় সম্পূর্ণ • সেট ০১ সবার জন্য ফ্রি ট্রায়াল'
-            : '৯০টি স্পেশাল মডেল টেস্ট • ১,৩৬৫টি প্রশ্ন • বোর্ড স্ট্যান্ডার্ড ওএমআর প্র্যাকটিস';
-    }
-
-    // Update status badge
-    const badge = document.getElementById('mcq-enrollment-status-badge');
-    const actionCard = document.getElementById('mcq-course-action-card');
-    if (badge) {
-        if (isEnrolled) {
-            badge.className = "px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5";
-            badge.innerHTML = isClass8
-                ? '<i class="fa-solid fa-circle-check"></i> এনরোল্ড (৭২টি পরীক্ষা আনলকড)'
-                : '<i class="fa-solid fa-circle-check"></i> এনরোল্ড (৯০টি পরীক্ষা আনলকড)';
-        } else {
-            badge.className = "px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5";
-            badge.innerHTML = isClass8
-                ? '<i class="fa-solid fa-lock"></i> ফ্রি ট্রায়াল মোড (১৪টি অধ্যায়ের সেট ০১ উন্মুক্ত)'
-                : '<i class="fa-solid fa-lock"></i> ফ্রি ট্রায়াল মোড (সেট ০১ উন্মুক্ত)';
-        }
-    }
-
-    if (actionCard) {
-        if (isEnrolled) {
-            actionCard.innerHTML = `
-                <div class="space-y-1">
-                    <span class="text-xs text-emerald-400 font-bold block flex items-center gap-1.5">
-                        <i class="fa-solid fa-circle-check text-emerald-400"></i> কোর্স অ্যাক্টিভেশন সম্পন্ন
-                    </span>
-                    <p class="text-[11px] text-slate-300">আপনি ${isClass8 ? 'অষ্টম শ্রেণি বিজ্ঞানের' : 'এসএসসি পদার্থবিজ্ঞানের'} সকল অধ্যায় ও ফাইনাল মক টেস্টে সম্পূর্ণ আনলিমিটেড অ্যাক্সেস পেয়েছেন।</p>
-                </div>
-                <div class="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-bold text-center">
-                    Master Member Verified
-                </div>
-            `;
-        } else {
-            actionCard.innerHTML = `
-                <div class="space-y-1">
-                    <span class="text-xs text-amber-400 font-bold block flex items-center gap-1.5">
-                        <i class="fa-solid fa-crown text-amber-400"></i> ${isClass8 ? '৮ম শ্রেণি বিজ্ঞান' : 'এসএসসি পদার্থবিজ্ঞান'} ফুল কোর্স আনলক করুন
-                    </span>
-                    <p class="text-[11px] text-slate-300">এককালীন মাত্র ৳ ১৯৯ (৬৪% অফার)। কোর্স এনরোল করলে সাথে সিমুলেশন ল্যাব কোর্স ১০০% ফ্রি!</p>
-                </div>
-                <button onclick="${isClass8 ? 'openClass8EnrollModal()' : 'openEnrollModal()'}" class="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5 whitespace-nowrap">
-                    <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
-                </button>
-            `;
-        }
-    }
-
-    renderMasterExamsGrid(currentMasterExamFilter);
-}
-
-function filterMasterExams(filterKey) {
-    currentMasterExamFilter = filterKey;
-    ['all', 'free', 'chapter', 'part3', 'part2', 'full_book'].forEach(k => {
-        const btn = document.getElementById(`mf-btn-${k}`);
-        if (!btn) return;
-        if (k === filterKey) {
-            btn.className = "px-3 py-1.5 rounded-xl font-bold transition bg-blue-600 text-white shadow-xs";
-        } else {
-            btn.className = "px-3 py-1.5 rounded-xl font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
-        }
-    });
-    renderMasterExamsGrid(filterKey);
-}
-
-function renderMasterExamsGrid(filterKey) {
-    const grid = document.getElementById('mcq-master-exams-grid');
-    if (!grid) return;
-
-    const isClass8 = (typeof currentLevel !== 'undefined' && currentLevel === 'class8');
-    const courseObj = isClass8 ? window.C8_MCQ_MASTER : window.MCQ_MASTER;
-    if (!courseObj) return;
-
-    const student = (typeof getActiveStudentSession === 'function') ? getActiveStudentSession() : null;
-    const studentIdOrPhone = student ? (student.phone || student.id) : null;
-    const isEnrolled = courseObj.isStudentEnrolled(studentIdOrPhone);
-    const allExams = courseObj.getAllExamDefinitions();
-
-    let filtered = allExams;
-    if (filterKey === 'free') {
-        filtered = allExams.filter(e => e.isFree);
-    } else if (filterKey === 'chapter') {
-        filtered = allExams.filter(e => e.type === 'chapter');
-    } else if (filterKey === 'part3' || filterKey === 'part2') {
-        filtered = allExams.filter(e => e.type === 'part3' || e.type === 'part2' || e.type === 'part');
-    } else if (filterKey === 'full_book') {
-        filtered = allExams.filter(e => e.type === 'full_book');
-    }
-
-    grid.innerHTML = filtered.map(exam => {
-        const canAccess = isEnrolled || exam.isFree;
-        const savedScoreKey = isClass8 ? `c8_mcq_score_${exam.id}` : `mcq_master_score_${exam.id}`;
-        const savedScore = localStorage.getItem(savedScoreKey);
-
-        const badgeColor = exam.isFree ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (isEnrolled ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-slate-100 text-slate-600 border-slate-300');
-
-        const startFnName = isClass8 ? 'startClass8MasterCourseExam' : 'startMasterCourseExam';
-        const enrollFnName = isClass8 ? 'openClass8EnrollModal()' : 'openEnrollModal()';
-
-        return `
-            <div class="p-5 rounded-3xl bg-slate-50/70 hover:bg-white border ${canAccess ? 'border-slate-200 hover:border-blue-400' : 'border-slate-200/80 opacity-90'} hover:shadow-md transition space-y-4 flex flex-col justify-between group">
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${badgeColor}">
-                            ${exam.isFree ? '<i class="fa-solid fa-gift mr-1 text-emerald-600"></i> ফ্রি ট্রায়াল' : (isEnrolled ? '<i class="fa-solid fa-unlock mr-1 text-blue-600"></i> আনলকড' : '<i class="fa-solid fa-lock mr-1 text-slate-400"></i> এনরোল প্রয়োজন')}
-                        </span>
-                        ${savedScore !== null ? `
-                            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                                সেরা: ${savedScore}/${exam.fullMarks}
-                            </span>
-                        ` : `
-                            <span class="text-[10px] text-slate-400 font-semibold">${exam.category || ''}</span>
-                        `}
-                    </div>
-
-                    <div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition leading-snug">${exam.title}</h4>
-                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${exam.desc}</p>
-                    </div>
-
-                    <div class="flex items-center gap-2 pt-1 flex-wrap text-[11px] font-bold text-slate-700">
-                        <span class="px-2 py-1 rounded-lg bg-white border border-slate-200">
-                            <i class="fa-regular fa-circle-question text-blue-500"></i> ${exam.qCount} প্রশ্ন
-                        </span>
-                        <span class="px-2 py-1 rounded-lg bg-white border border-slate-200">
-                            <i class="fa-regular fa-clock text-amber-500"></i> ${exam.timeMinutes} মিনিট
-                        </span>
-                        <span class="px-2 py-1 rounded-lg bg-white border border-slate-200">
-                            <i class="fa-solid fa-dice text-purple-500"></i> র্যান্ডম প্রশ্ন
-                        </span>
-                    </div>
-                </div>
-
-                <div>
-                    ${canAccess ? `
-                        <button onclick="${startFnName}('${exam.id}')" class="w-full py-2.5 px-4 bg-white group-hover:bg-blue-600 group-hover:text-white border border-slate-200 group-hover:border-blue-600 rounded-xl text-xs font-bold text-slate-800 transition flex items-center justify-center gap-2 shadow-xs">
-                            <i class="fa-solid fa-play text-[11px]"></i> <span>পরীক্ষা শুরু করুন</span>
-                        </button>
-                    ` : `
-                        <button onclick="${enrollFnName}" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-amber-500 hover:text-slate-950 border border-slate-200 text-slate-600 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs">
-                            <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
-                        </button>
-                    `}
-                </div>
-            </div>
-        `;
-    }).join('');
 }
 
 function startMasterCourseExam(examId) {
@@ -4056,7 +3686,7 @@ function startMasterCourseExam(examId) {
     const titleEl = document.getElementById('exam-active-set-title');
     const chapSubEl = document.getElementById('exam-active-chap-subtitle');
     if (titleEl) titleEl.textContent = instance.examDef.title;
-    if (chapSubEl) chapSubEl.textContent = `${instance.examDef.category} • স্বয়ংক্রিয় র্যান্ডম প্রশ্ন ইঞ্জিন`;
+    if (chapSubEl) chapSubEl.textContent = `${instance.examDef.category} • বোর্ড স্ট্যান্ডার্ড প্রশ্ন ইঞ্জিন`;
 
     updateExamProgressStat();
 
@@ -4383,12 +4013,6 @@ function startClass8MasterCourseExam(examId) {
 }
 
 function openClass8EnrollModal() {
-    if (isDirectorSessionActive()) {
-        alert("স্বাগতম ডিরেক্টর স্যার! আপনার জন্য অষ্টম শ্রেণি বিজ্ঞান মাস্টারকোর্সের সকল পরীক্ষা ও রিসোর্স সরাসরি আনলক করা রয়েছে।");
-        switchLevel('class8');
-        switchTab('exam');
-        return;
-    }
     const m = document.getElementById('class8-enroll-modal');
     if (m) m.classList.remove('hidden');
 }
@@ -4398,18 +4022,14 @@ function closeClass8EnrollModal() {
     if (m) m.classList.add('hidden');
 }
 
-function handleClass8EnrollSubmit(e) {
-    e.preventDefault();
-    const phone = document.getElementById('c8-enroll-phone')?.value.trim();
-    const trx = document.getElementById('c8-enroll-trx')?.value.trim();
-    if (!window.C8_MCQ_MASTER) return;
-
-    const res = window.C8_MCQ_MASTER.submitEnrollmentRequest(phone, trx);
-    alert(res.message);
-    if (res.success) {
-        closeClass8EnrollModal();
-    }
+function enterClass8ClassroomFromModal() {
+    closeClass8EnrollModal();
+    selectLevelAndOpen('class8');
 }
+window.openClass8EnrollModal = openClass8EnrollModal;
+window.closeClass8EnrollModal = closeClass8EnrollModal;
+window.enterClass8ClassroomFromModal = enterClass8ClassroomFromModal;
+
 
 // Direct navigation helpers for Class 8
 function openClass8MasterCourseHub() {

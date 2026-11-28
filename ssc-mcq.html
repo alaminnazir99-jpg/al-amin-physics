@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSC Physics MCQ Master Course | Al-Amin Physics</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Hind Siliguri -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Hind Siliguri', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="study.html" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs transition border border-slate-700">
+                    <i class="fa-solid fa-arrow-left"></i> <span>ড্যাশবোর্ড</span>
+                </a>
+                <div class="h-5 w-px bg-slate-700"></div>
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-sm border border-amber-500/30">
+                        <i class="fa-solid fa-atom"></i>
+                    </span>
+                    <span class="font-extrabold text-sm sm:text-base text-white">SSC Physics MCQ Master</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span id="ssc-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    যাচাই চলছে...
+                </span>
+                <button onclick="openEnrollModal()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs transition shadow-md">
+                    এনরোল (৳ ১৯৯)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Hero Course Banner -->
+        <div class="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white border border-amber-500/30 shadow-2xl relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+                <div class="space-y-3 max-w-2xl">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-500 text-slate-950 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-crown"></i> ফ্ল্যাগশিপ
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-bold">
+                            এসএসসি পদার্থবিজ্ঞান
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
+                            সেট ০১ ফ্রি ট্রায়াল
+                        </span>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                        SSC Physics MCQ Master Course
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        নবম-দশম শ্রেণির ১৩টি অধ্যায়ের মোট ১৩৬৫+ প্রশ্নের সম্পূর্ণ প্রশ্নব্যাংক।
+                    </p>
+                    <div class="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2 max-w-xl">
+                        <i class="fa-solid fa-gift text-amber-400 text-base"></i>
+                        <span>এই কোর্স এনরোল করলে <strong>এসএসসি সম্পূর্ণ সিমুলেশন ল্যাব কোর্স ১০০% ফ্রি আনলক!</strong></span>
+                    </div>
+                </div>
+
+                <!-- Price / Action Card -->
+                <div id="ssc-action-box" class="p-5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md flex flex-col justify-between gap-3 min-w-[260px]">
+                    <div>
+                        <span class="text-xs text-slate-400 block font-semibold">এককালীন অফার ফি (আজীবন মেয়াদ):</span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span class="text-3xl font-black text-amber-400">৳ ১৯৯</span>
+                            <span class="text-sm line-through text-slate-400">৳ ৫৫০</span>
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৪% ছাড়</span>
+                        </div>
+                    </div>
+                    <button onclick="openEnrollModal()" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-800">
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span class="text-[11px] text-slate-400 block font-semibold">মোট পরীক্ষা</span>
+                    <span class="text-lg font-black text-white">৯০টি স্পেশাল টেস্ট</span>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span class="text-[11px] text-slate-400 block font-semibold">প্রশ্নের পুল</span>
+                    <span class="text-lg font-black text-blue-400">১৩৬৫+ MCQ</span>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span class="text-[11px] text-slate-400 block font-semibold">৩-অধ্যায় টেস্ট</span>
+                    <span class="text-lg font-black text-emerald-400">৬টি সমন্বিত</span>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span class="text-[11px] text-slate-400 block font-semibold">সিমুলেশন ল্যাব</span>
+                    <span class="text-lg font-black text-amber-400">১০০% ফ্রি অন্তর্ভুক্ত</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-amber-400"></i> পরীক্ষার তালিকা (৯০টি টেস্ট)
+                </h3>
+                <p class="text-xs text-slate-400">যেকোনো পরীক্ষায় নিজের সুবিধামতো অংশ নিন। সেট ০১ সবার জন্য উন্মুক্ত।</p>
+            </div>
+            
+            <div class="flex items-center gap-1.5 overflow-x-auto text-xs w-full sm:w-auto">
+                <button onclick="filterExams('all')" id="btn-f-all" class="px-3 py-1.5 rounded-xl font-bold bg-blue-600 text-white transition whitespace-nowrap">সবগুলো (৯০)</button>
+                <button onclick="filterExams('free')" id="btn-f-free" class="px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition whitespace-nowrap">ফ্রি ট্রায়াল</button>
+                <button onclick="filterExams('chapter')" id="btn-f-chapter" class="px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition whitespace-nowrap">অধ্যায়ভিত্তিক (৭৮)</button>
+                <button onclick="filterExams('part3')" id="btn-f-part3" class="px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition whitespace-nowrap">৩-ভাগ টেস্ট (৬)</button>
+                <button onclick="filterExams('full_book')" id="btn-f-full_book" class="px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition whitespace-nowrap">ফাইনাল মক (২)</button>
+            </div>
+        </div>
+
+        <!-- Exams Grid -->
+        <div id="ssc-exams-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Rendered by JS -->
+        </div>
+
+    </main>
+
+    <!-- Active Exam Runner Modal -->
+    <div id="ssc-exam-modal" class="hidden fixed inset-0 z-[200] bg-slate-950/90 backdrop-blur-md flex flex-col overflow-y-auto">
+        <div class="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+            <div>
+                <h3 id="exam-active-title" class="font-bold text-white text-sm sm:text-base">পরীক্ষা চলছে</h3>
+                <p id="exam-active-sub" class="text-xs text-amber-400 font-semibold">এসএসসি পদার্থবিজ্ঞান</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 font-mono font-black text-sm flex items-center gap-1.5">
+                    <i class="fa-regular fa-clock"></i> <span id="exam-timer-display">15:00</span>
+                </div>
+                <button onclick="submitActiveExam()" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition shadow">
+                    সাবমিট
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 space-y-4">
+            <div id="exam-questions-list" class="space-y-4">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="pt-4 pb-8 flex justify-end">
+                <button onclick="submitActiveExam()" class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black rounded-xl text-sm transition shadow-xl">
+                    পরীক্ষা সম্পন্ন ও ওএমআর সাবমিট করুন
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Result Modal -->
+    <div id="ssc-result-modal" class="hidden fixed inset-0 z-[210] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 rounded-3xl max-w-lg w-full p-6 border border-slate-800 shadow-2xl space-y-5 my-auto text-center">
+            <div class="w-16 h-16 rounded-3xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-3xl mx-auto border border-amber-500/30">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-black text-white">পরীক্ষার ফলাফল</h3>
+                <p id="res-exam-title" class="text-xs text-slate-400 mt-0.5">মডেল টেস্ট সম্পন্ন হয়েছে</p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 p-4 bg-slate-950 rounded-2xl border border-slate-800">
+                <div>
+                    <span class="text-[10px] text-slate-400 block font-semibold">প্রাপ্ত নম্বর</span>
+                    <span id="res-score" class="text-xl font-black text-amber-400">0/15</span>
+                </div>
+                <div>
+                    <span class="text-[10px] text-slate-400 block font-semibold">সঠিক উত্তর</span>
+                    <span id="res-correct" class="text-xl font-black text-emerald-400">0</span>
+                </div>
+                <div>
+                    <span class="text-[10px] text-slate-400 block font-semibold">ভুল উত্তর</span>
+                    <span id="res-wrong" class="text-xl font-black text-rose-400">0</span>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeResultModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+                    তালিকায় ফিরে যান
+                </button>
+                <a href="study.html" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition flex items-center justify-center gap-1">
+                    ড্যাশবোর্ডে যান
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enrollment Modal -->
+    <div id="enroll-modal" class="hidden fixed inset-0 z-[300] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white text-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative my-auto space-y-4">
+            <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                        অফিসিয়াল কোর্স অ্যাক্টিভেশন
+                    </span>
+                    <h3 class="text-lg font-black text-slate-900 mt-1">SSC Physics MCQ Master Course</h3>
+                </div>
+                <button onclick="closeEnrollModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold transition">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Inclusions -->
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-1.5 text-slate-700">
+                <p class="font-bold text-amber-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-gift text-amber-500"></i> এই কোর্সে আপনি যা যা পাচ্ছেন:
+                </p>
+                <ul class="space-y-1 text-[11px]">
+                    <li>✓ <strong>এসএসসি সম্পূর্ণ সিমুলেশন ল্যাব কোর্স ১০০% ফ্রি আনলক!</strong></li>
+                    <li>✓ সম্পূর্ণ ১৩টি অধ্যায়ের মোট ১৩৬৫+ টি MCQ প্রশ্নব্যাংক</li>
+                    <li>✓ মোট ৯০টি স্পেশাল মডেল টেস্ট ও ওএমআর প্র্যাকটিস</li>
+                </ul>
+            </div>
+
+            <!-- Price -->
+            <div class="p-3 bg-slate-900 text-white rounded-2xl flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] text-slate-400 block font-semibold">এককালীন অফার ফি:</span>
+                    <span class="text-2xl font-black text-amber-400">৳ ১৯৯</span>
+                    <span class="text-xs line-through text-slate-400 ml-1.5">৳ ৫৫০</span>
+                </div>
+                <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">৬৪% ছাড়</span>
+            </div>
+
+            <!-- Instructions -->
+            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
+                <span class="font-bold text-slate-800">বিকাশ / নগদ পার্সোনাল নম্বর:</span>
+                <div class="font-mono font-black text-slate-900 text-sm select-all">01896464903</div>
+                <p class="text-[10px] text-slate-500">১৯৯ টাকা সেন্ড মানি করে নিচের ফর্মে তথ্য জমা দিন।</p>
+            </div>
+
+            <form onsubmit="handleEnrollSubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">সেন্ডার নম্বর</label>
+                    <input id="in-phone" type="tel" required placeholder="017xxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-amber-500 font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ট্রানজেকশন আইডি (TrxID)</label>
+                    <input id="in-trx" type="text" required placeholder="যেমন: BL9845XYZ" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-amber-500 font-mono uppercase">
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black rounded-xl text-xs transition shadow-md">
+                    রিকোয়েস্ট জমা দিন
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="data/exams/ch1.js"></script>
+    <script src="data/exams/ch2.js"></script>
+    <script src="data/exams/ch3.js"></script>
+    <script src="data/exams/ch4.js"></script>
+    <script src="data/exams/ch5.js"></script>
+    <script src="data/exams/ch6.js"></script>
+    <script src="data/exams/ch7.js"></script>
+    <script src="data/exams/ch8.js"></script>
+    <script src="data/exams/ch9.js"></script>
+    <script src="data/exams/ch10.js"></script>
+    <script src="data/exams/ch11.js"></script>
+    <script src="data/exams/ch12.js"></script>
+    <script src="data/exams/ch13.js"></script>
+    <script src="data/exams/ch14.js"></script>
+    <script src="js/mcq-master-course.js"></script>
+
+    <script>
+        let currentFilter = 'all';
+        let currentAttempt = null;
+        let examTimer = null;
+        let userAnswers = {};
+
+        function isUserEnrolled() {
+            if (localStorage.getItem('is_director_logged_in') === 'true' || 
+                sessionStorage.getItem('is_director_logged_in') === 'true' || 
+                localStorage.getItem('alamin_director_session') !== null) {
+                return true;
+            }
+            return window.MCQ_MASTER ? window.MCQ_MASTER.isStudentEnrolled() : false;
+        }
+
+        function updateStatusUI() {
+            const enrolled = isUserEnrolled();
+            const badge = document.getElementById('ssc-status-badge');
+            const actionBox = document.getElementById('ssc-action-box');
+            if (badge) {
+                if (enrolled) {
+                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                    badge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> এনরোল্ড (৯০টি টেস্ট আনলকড)';
+                } else {
+                    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+                    badge.innerHTML = '<i class="fa-solid fa-gift mr-1"></i> ফ্রি ট্রায়াল মোড (সেট ০১ উন্মুক্ত)';
+                }
+            }
+            if (actionBox && enrolled) {
+                actionBox.innerHTML = `
+                    <div class="space-y-1">
+                        <span class="text-xs text-emerald-400 font-bold block flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-check"></i> কোর্স অ্যাক্টিভেশন সম্পন্ন
+                        </span>
+                        <p class="text-[11px] text-slate-300">আপনি সকল অধ্যায়, সমন্বিত টেস্ট ও ফাইনাল মক টেস্টে আনলিমিটেড অ্যাক্সেস পেয়েছেন।</p>
+                    </div>
+                    <div class="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-bold text-center">
+                        Master Member Verified
+                    </div>
+                `;
+            }
+        }
+
+        function filterExams(f) {
+            currentFilter = f;
+            ['all', 'free', 'chapter', 'part3', 'full_book'].forEach(k => {
+                const btn = document.getElementById('btn-f-' + k);
+                if (btn) {
+                    if (k === f) {
+                        btn.className = "px-3 py-1.5 rounded-xl font-bold bg-blue-600 text-white transition whitespace-nowrap";
+                    } else {
+                        btn.className = "px-3 py-1.5 rounded-xl font-bold bg-slate-700 text-slate-300 hover:bg-slate-600 transition whitespace-nowrap";
+                    }
+                }
+            });
+            renderExams();
+        }
+
+        function renderExams() {
+            const grid = document.getElementById('ssc-exams-grid');
+            if (!grid || !window.MCQ_MASTER) return;
+
+            const enrolled = isUserEnrolled();
+            const allExams = window.MCQ_MASTER.getAllExamDefinitions();
+
+            let filtered = allExams;
+            if (currentFilter === 'free') {
+                filtered = allExams.filter(e => e.isFree);
+            } else if (currentFilter === 'chapter') {
+                filtered = allExams.filter(e => e.type === 'chapter');
+            } else if (currentFilter === 'part3') {
+                filtered = allExams.filter(e => e.type === 'part3');
+            } else if (currentFilter === 'full_book') {
+                filtered = allExams.filter(e => e.type === 'full_book');
+            }
+
+            grid.innerHTML = filtered.map(exam => {
+                const canAccess = enrolled || exam.isFree;
+                const savedScore = localStorage.getItem('mcq_master_score_' + exam.id);
+
+                return `
+                    <div class="p-5 rounded-3xl bg-slate-800/80 hover:bg-slate-800 border ${canAccess ? 'border-slate-700 hover:border-amber-400' : 'border-slate-800 opacity-90'} transition space-y-4 flex flex-col justify-between group">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${exam.isFree ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20' : (enrolled ? 'bg-amber-500/10 text-amber-300 border-amber-500/20' : 'bg-slate-700 text-slate-400 border-slate-600')}">
+                                    ${exam.isFree ? '<i class="fa-solid fa-gift mr-1 text-emerald-400"></i> ফ্রি ট্রায়াল' : (enrolled ? '<i class="fa-solid fa-unlock mr-1 text-amber-400"></i> আনলকড' : '<i class="fa-solid fa-lock mr-1 text-slate-400"></i> এনরোল প্রয়োজন')}
+                                </span>
+                                ${savedScore !== null ? `
+                                    <span class="text-[11px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                                        সেরা: ${savedScore}/${exam.fullMarks}
+                                    </span>
+                                ` : `
+                                    <span class="text-[10px] text-slate-400">${exam.category}</span>
+                                `}
+                            </div>
+
+                            <div>
+                                <h4 class="text-sm font-bold text-white group-hover:text-amber-300 transition leading-snug">${exam.title}</h4>
+                                <p class="text-xs text-slate-400 mt-1 leading-relaxed">${exam.desc}</p>
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-1 flex-wrap text-[11px] font-bold text-slate-300">
+                                <span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700">
+                                    ${exam.qCount} প্রশ্ন
+                                </span>
+                                <span class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700">
+                                    ${exam.timeMinutes} মিনিট
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            ${canAccess ? `
+                                <button onclick="startExam('${exam.id}')" class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center justify-center gap-2 shadow">
+                                    <i class="fa-solid fa-play text-[11px]"></i> <span>পরীক্ষা শুরু করুন</span>
+                                </button>
+                            ` : `
+                                <button onclick="openEnrollModal()" class="w-full py-2.5 px-4 bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow">
+                                    <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startExam(examId) {
+            if (!window.MCQ_MASTER) return;
+            const instance = window.MCQ_MASTER.generateExamInstance(examId);
+            if (!instance) {
+                alert('প্রশ্ন লোড করা যায়নি।');
+                return;
+            }
+
+            const enrolled = isUserEnrolled();
+            if (!enrolled && !instance.examDef.isFree && !instance.examDef.id.endsWith('_set1') && !instance.examDef.id.startsWith('sample_')) {
+                openEnrollModal();
+                return;
+            }
+
+            currentAttempt = instance;
+            userAnswers = {};
+
+            document.getElementById('exam-active-title').textContent = instance.examDef.title;
+            document.getElementById('exam-active-sub').textContent = instance.examDef.category + ' • মোট প্রশ্ন: ' + instance.questions.length;
+
+            let timeLeft = (instance.examDef.timeMinutes || 15) * 60;
+            const timerEl = document.getElementById('exam-timer-display');
+            clearInterval(examTimer);
+            examTimer = setInterval(() => {
+                timeLeft--;
+                const m = Math.floor(timeLeft / 60);
+                const s = timeLeft % 60;
+                timerEl.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                if (timeLeft <= 0) {
+                    clearInterval(examTimer);
+                    submitActiveExam();
+                }
+            }, 1000);
+
+            const container = document.getElementById('exam-questions-list');
+            const letters = ['ক', 'খ', 'গ', 'ঘ'];
+            container.innerHTML = instance.questions.map((q, idx) => `
+                <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                    <div class="flex items-start gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+                            ${idx + 1}
+                        </span>
+                        <div class="font-bold text-sm text-white leading-relaxed flex-1">
+                            ${q.q}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                        ${q.options.map((opt, oi) => `
+                            <label class="p-3 bg-slate-800/80 hover:bg-amber-950/40 rounded-xl border border-slate-700/80 hover:border-amber-500/50 flex items-center gap-3 cursor-pointer transition select-none">
+                                <input type="radio" name="ans_${idx}" value="${oi}" onchange="recordAnswer(${idx}, ${oi})" class="accent-amber-500 w-4 h-4 cursor-pointer">
+                                <span class="font-bold text-slate-300">${letters[oi]}. ${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('ssc-exam-modal').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function recordAnswer(qIdx, oi) {
+            userAnswers[qIdx] = oi;
+        }
+
+        function submitActiveExam() {
+            clearInterval(examTimer);
+            document.getElementById('ssc-exam-modal').classList.add('hidden');
+            if (!currentAttempt) return;
+
+            let correct = 0;
+            let wrong = 0;
+            currentAttempt.questions.forEach((q, idx) => {
+                if (userAnswers[idx] !== undefined) {
+                    if (userAnswers[idx] === q.correct) correct++;
+                    else wrong++;
+                }
+            });
+
+            const score = correct;
+            const full = currentAttempt.examDef.fullMarks || currentAttempt.questions.length;
+            localStorage.setItem('mcq_master_score_' + currentAttempt.examDef.id, score);
+
+            document.getElementById('res-exam-title').textContent = currentAttempt.examDef.title;
+            document.getElementById('res-score').textContent = `${score}/${full}`;
+            document.getElementById('res-correct').textContent = correct;
+            document.getElementById('res-wrong').textContent = wrong;
+
+            document.getElementById('ssc-result-modal').classList.remove('hidden');
+            renderExams();
+        }
+
+        function closeResultModal() {
+            document.getElementById('ssc-result-modal').classList.add('hidden');
+        }
+
+        function openEnrollModal() {
+            document.getElementById('enroll-modal').classList.remove('hidden');
+        }
+        function closeEnrollModal() {
+            document.getElementById('enroll-modal').classList.add('hidden');
+        }
+
+        function handleEnrollSubmit(e) {
+            e.preventDefault();
+            const phone = document.getElementById('in-phone').value.trim();
+            const trx = document.getElementById('in-trx').value.trim();
+            if (!window.MCQ_MASTER) return;
+
+            const res = window.MCQ_MASTER.submitEnrollmentRequest(phone, trx);
+            alert(res.message);
+            if (res.success) {
+                closeEnrollModal();
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            updateStatusUI();
+            renderExams();
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('trial') === '1') {
+                filterExams('free');
+            }
+        });
+    </script>
+</body>
+</html>
