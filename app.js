@@ -506,6 +506,24 @@ function hideAllAppViews() {
 }
 
 function setAppView(viewMode, params = {}, isPop = false) {
+
+    // Mobile bottom nav active styling
+    const mobileMap = {
+        dashboard: document.querySelector('#mobile-bottom-nav button:nth-child(2)'),
+        leaderboard: document.querySelector('#mobile-bottom-nav button:nth-child(3)'),
+        profile: document.querySelector('#mobile-bottom-nav button:nth-child(4)')
+    };
+    document.querySelectorAll('#mobile-bottom-nav button').forEach(b => {
+        if (b) {
+            b.classList.remove('bg-slate-900', 'text-white', 'bg-blue-50', 'text-blue-700', 'border');
+            b.classList.add('text-slate-600');
+        }
+    });
+    if (mobileMap[viewMode]) {
+        mobileMap[viewMode].classList.remove('text-slate-600');
+        mobileMap[viewMode].classList.add('bg-slate-900', 'text-white', 'rounded-xl', 'shadow-sm');
+    }
+
     currentViewMode = viewMode;
     hideAllAppViews();
 
@@ -4052,3 +4070,10 @@ function openClass8Simulation(chapterIdx) {
 }
 window.openClass8MasterCourseHub = openClass8MasterCourseHub;
 window.openClass8Simulation = openClass8Simulation;
+
+function renderSocialActivityFeed() {
+    const container = document.getElementById('live-social-feed-container');
+    if (!container) return;
+    container.innerHTML = '<div class="p-4 text-center text-slate-400 text-xs font-semibold">কোনো সাম্প্রতিক অ্যাক্টিভিটি পাওয়া যায়নি।</div>';
+}
+window.renderSocialActivityFeed = renderSocialActivityFeed;
