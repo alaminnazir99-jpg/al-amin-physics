@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+    <script>
+        (function() {
+            const hasStudent = localStorage.getItem('alamin_active_student_session');
+            const isDirector = localStorage.getItem('is_director_logged_in') === 'true' || sessionStorage.getItem('is_director_logged_in') === 'true';
+            if (!hasStudent && !isDirector) {
+                window.location.replace('login.html?redirect=' + encodeURIComponent(window.location.href));
+            }
+        })();
+    </script>
+
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>অধ্যায় 10: স্থির তড়িৎ - সিমুলেশন ল্যাব</title>

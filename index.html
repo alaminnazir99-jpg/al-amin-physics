@@ -73,9 +73,14 @@
                 </a>
             </div>
 
-            <!-- CTA Button -->
+            <!-- CTA Button & Auth State -->
             <div class="flex items-center gap-2 sm:gap-2.5">
-                <!-- Director Crown 1-Click Access -->
+                <div id="index-auth-container" class="inline-flex items-center">
+                    <a href="login.html?redirect=study.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition shadow-md shadow-blue-500/20 active:scale-95">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>লগইন / সাইন আপ</span>
+                    </a>
+                </div>
                 <button onclick="openQrModal()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition border border-slate-300" title="মোবাইলে স্ক্যান করতে QR কোড দেখুন">
                     <i class="fa-solid fa-qrcode text-blue-600"></i> QR কোড
                 </button>
@@ -788,6 +793,64 @@
         
 
     
+
+
+    <script>
+        function updateIndexAuthUI() {
+            const container = document.getElementById('index-auth-container');
+            if (!container) return;
+            const hasStudentRaw = localStorage.getItem('alamin_active_student_session');
+            const isDirector = localStorage.getItem('is_director_logged_in') === 'true';
+
+            if (isDirector) {
+                container.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <a href="director.html" class="px-3 py-2 bg-slate-900 text-amber-400 font-bold rounded-xl text-xs flex items-center gap-1.5 border border-amber-500/30">
+                            <i class="fa-solid fa-crown text-amber-400 text-xs"></i>
+                            <span>ডিরেক্টর প্যানেল</span>
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            if (hasStudentRaw) {
+                try {
+                    const st = JSON.parse(hasStudentRaw);
+                    container.innerHTML = `
+                        <div class="flex items-center gap-2 p-1 pl-2.5 bg-blue-50 border border-blue-200 rounded-full text-xs">
+                            <span class="font-bold text-blue-800 font-mono text-[11px]">${st.id}</span>
+                            <span class="font-semibold text-slate-800 hidden sm:inline max-w-[90px] truncate">${st.name}</span>
+                            <a href="study.html" class="px-2 py-1 bg-blue-600 text-white rounded-full text-[10px] font-bold">ক্লাসরুম ➔</a>
+                            <button onclick="handleIndexLogout()" class="w-6 h-6 rounded-full bg-slate-200 hover:bg-red-100 hover:text-red-600 text-slate-600 text-[10px] flex items-center justify-center transition" title="লগআউট">
+                                <i class="fa-solid fa-power-off"></i>
+                            </button>
+                        </div>
+                    `;
+                    return;
+                } catch(e) {}
+            }
+
+            container.innerHTML = `
+                <a href="login.html?redirect=study.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition shadow-md shadow-blue-500/20 active:scale-95">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>লগইন / সাইন আপ</span>
+                </a>
+            `;
+        }
+
+        function handleIndexLogout() {
+            if (confirm('আপনি কি নিশ্চিত যে লগআউট করতে চান?')) {
+                localStorage.removeItem('alamin_active_student_session');
+                localStorage.removeItem('alamin_student_user');
+                localStorage.removeItem('is_director_logged_in');
+                updateIndexAuthUI();
+                alert('লগআউট সম্পন্ন হয়েছে।');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateIndexAuthUI);
+    </script>
 
 </body>
 </html>

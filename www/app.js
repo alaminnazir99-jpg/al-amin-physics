@@ -2175,7 +2175,14 @@ function startChapterExamSet(setId) {
     }
 
     currentActiveExamSet = targetSet;
-    currentActiveExamQuestions = targetSet.questions;
+    const isFreeExam = setId.endsWith('_set1') || (targetSet.isFree === true);
+    if (isFreeExam) {
+        // ফ্রি পরীক্ষার জন্য প্রশ্ন অপরিবর্তিত (ফিক্সড) থাকবে
+        currentActiveExamQuestions = [...targetSet.questions];
+    } else {
+        // পেইড পরীক্ষার ক্ষেত্রে প্রশ্নগুলো র‍্যান্ডমাইজড (শাফল) করা হবে, মান অক্ষুণ্ণ থাকবে
+        currentActiveExamQuestions = [...targetSet.questions].sort(() => Math.random() - 0.5);
+    }
     examUserAnswers = {};
     examTimeLeft = (targetSet.timeMinutes || 15) * 60;
     examActiveStartTime = Date.now();
@@ -2570,15 +2577,12 @@ window.__pendingSignup = null;
 function enforceStudentAuth(force = false) {
     const isDirector = localStorage.getItem('is_director_logged_in') === 'true' || sessionStorage.getItem('is_director_logged_in') === 'true';
     const activeStudent = getActiveStudentSession();
-    const wall = document.getElementById('student-login-wall');
-    if (!wall) return;
-
-    // Strict Enforcement: If not logged in as student or director, wall MUST be visible
-    if (isDirector || activeStudent) {
-        wall.classList.add('hidden');
-    } else {
-        wall.classList.remove('hidden');
+    if (!isDirector && !activeStudent) {
+        window.location.replace('login.html?redirect=' + encodeURIComponent(window.location.href));
+        return;
     }
+    const wall = document.getElementById('student-login-wall');
+    if (wall) wall.classList.add('hidden');
 }
 
 function switchWallTab(tab) {
@@ -2936,10 +2940,7 @@ function logoutStudent() {
         localStorage.removeItem('alamin_active_student_session');
         studentUser = null;
         lsSet(LS.STUDENT_USER, null);
-        updateStudentHeaderSessionUI();
-        showLMSDashboard();
-        enforceStudentAuth();
-        alert('লগআউট সম্পন্ন হয়েছে।');
+        window.location.replace('login.html');
     }
 }
 
