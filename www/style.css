@@ -327,3 +327,17 @@ body.dark-mode .dark-toggle-thumb { transform: translateX(20px); }
 @media (max-width: 640px) {
     .subtab-btn { font-size: 11px !important; padding: 8px 10px !important; }
 }
+
+/* ===================== COSMIC THEME ENHANCEMENTS ===================== */
+#cosmic-hero-canvas {
+    touch-action: pan-y;
+}
+.cosmic-mode-btn {
+    user-select: none;
+    cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+    #cosmic-hero-canvas {
+        opacity: 0.6;
+    }
+}

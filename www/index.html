@@ -98,15 +98,52 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 border-b border-slate-800">
-        <div class="absolute inset-0 hero-glow"></div>
+    <section class="relative overflow-hidden py-16 lg:py-24 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800">
+        <!-- Interactive 60fps Cosmic Galaxy & Solar System Canvas -->
+        <canvas id="cosmic-hero-canvas" class="absolute inset-0 w-full h-full pointer-events-auto z-0 cursor-crosshair"></canvas>
+        <div class="absolute inset-0 hero-glow pointer-events-none z-0 opacity-40"></div>
+
+        <!-- Floating Physics Formulas Badges (Cosmic Space Drift) -->
+        <div class="absolute top-12 left-8 hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-blue-500/30 text-blue-300 font-mono text-xs shadow-lg backdrop-blur-md animate-pulse pointer-events-none z-10">
+            <span class="text-amber-400 font-bold">E</span> = mc²
+        </div>
+        <div class="absolute bottom-20 left-12 hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-cyan-500/30 text-cyan-300 font-mono text-xs shadow-lg backdrop-blur-md pointer-events-none z-10">
+            F = G · (m₁m₂ / r²)
+        </div>
+        <div class="absolute top-24 right-16 hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/80 border border-purple-500/30 text-purple-300 font-mono text-xs shadow-lg backdrop-blur-md pointer-events-none z-10">
+            λ = h / p
+        </div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                 
                 <!-- Text Content -->
                 <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <!-- Cosmic Mode Interactive Controls -->
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2">
+                        <div class="inline-flex items-center gap-1 p-1 bg-slate-900/90 border border-slate-700/80 rounded-full shadow-xl text-[11px] font-bold backdrop-blur-md">
+                            <button type="button" onclick="switchCosmicMode('solar', this)" class="cosmic-mode-btn px-3 py-1 rounded-full text-white bg-blue-600 transition flex items-center gap-1 shadow-sm">
+                                <span>🪐 সৌরজগত</span>
+                            </button>
+                            <button type="button" onclick="switchCosmicMode('galaxy', this)" class="cosmic-mode-btn px-3 py-1 rounded-full text-slate-400 hover:text-white transition flex items-center gap-1">
+                                <span>🌌 গ্যালাক্সি</span>
+                            </button>
+                            <button type="button" onclick="switchCosmicMode('atom', this)" class="cosmic-mode-btn px-3 py-1 rounded-full text-slate-400 hover:text-white transition flex items-center gap-1">
+                                <span>⚛️ কোয়ান্টাম</span>
+                            </button>
+                            <button type="button" id="btn-toggle-gravity" onclick="toggleCosmicGravity(this)" class="px-2.5 py-1 rounded-full bg-slate-800 text-cyan-300 hover:text-white border border-slate-700 transition" title="মাউস মহাকর্ষ আকর্ষণ অন/অফ">
+                                <i class="fa-solid fa-magnet text-[10px]"></i> মহাকর্ষ
+                            </button>
+                            <button type="button" id="btn-toggle-motion" onclick="toggleCosmicMotion(this)" class="w-6 h-6 rounded-full bg-slate-800 text-slate-400 hover:text-white border border-slate-700 flex items-center justify-center transition" title="অ্যানিমেশন পজ / চালু (WCAG 2.2.2)">
+                                <i class="fa-solid fa-pause text-[10px]"></i>
+                            </button>
+                        </div>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-[11px] text-cyan-400/80 font-medium">
+                            <i class="fa-solid fa-wand-magic-sparkles animate-pulse"></i> ব্যাকগ্রাউন্ডে ক্লিক করো!
+                        </span>
+                    </div>
+
                     <div class="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/30 text-blue-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest shadow-sm">
-                        <i class="fa-solid fa-crown text-amber-400"></i> প্রিমিয়াম ফিজিক্স মেন্টরশিপ প্রোগ্রাম
+                        <i class="fa-solid fa-crown text-amber-400"></i> প্রিমিয়াম ফিজিক্স মেন্টরশিপ প্রোগ্রাম • ২০২৭ শিক্ষাবর্ষ
                     </div>
                     
                     <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
@@ -852,5 +889,36 @@
         document.addEventListener('DOMContentLoaded', updateIndexAuthUI);
     </script>
 
+    <!-- Cosmic Galaxy & Solar System Theme Engine -->
+    <script src="js/cosmic-theme.js"></script>
+
+    <!-- Professor Quantum Cat Interactive Avatar Companion -->
+    <script src="js/quantum-cat.js"></script>
+
+    <script>
+        function switchCosmicMode(mode, btn) {
+            if (window.cosmicHero) window.cosmicHero.setMode(mode);
+            document.querySelectorAll('.cosmic-mode-btn').forEach(b => {
+                b.className = 'cosmic-mode-btn px-3 py-1 rounded-full text-slate-400 hover:text-white transition flex items-center gap-1';
+            });
+            btn.className = 'cosmic-mode-btn px-3 py-1 rounded-full text-white bg-blue-600 transition flex items-center gap-1 shadow-sm';
+        }
+
+        function toggleCosmicGravity(btn) {
+            if (!window.cosmicHero) return;
+            const on = window.cosmicHero.toggleGravity();
+            btn.className = on 
+                ? 'px-2.5 py-1 rounded-full bg-slate-800 text-cyan-300 hover:text-white border border-cyan-500/50 transition'
+                : 'px-2.5 py-1 rounded-full bg-slate-800 text-slate-500 hover:text-slate-300 border border-slate-700 transition';
+        }
+
+        function toggleCosmicMotion(btn) {
+            if (!window.cosmicHero) return;
+            const paused = window.cosmicHero.togglePause();
+            btn.innerHTML = paused 
+                ? '<i class="fa-solid fa-play text-[10px] text-emerald-400"></i>'
+                : '<i class="fa-solid fa-pause text-[10px]"></i>';
+        }
+    </script>
 </body>
 </html>

@@ -2397,6 +2397,15 @@ function submitExamAnswers() {
     }
     if (feedbackEl) feedbackEl.textContent = feedback;
 
+    // Trigger Quantum Cat Celebration or encouragement
+    if (window.quantumCat) {
+        if (percent >= 80) {
+            window.quantumCat.celebrate(অভিনন্দন! তুমি পরীক্ষায় % নম্বর পেয়ে অসাধারণ রেজাল্ট করেছো! 🌟🎉);
+        } else if (percent < 60) {
+            window.quantumCat.showSpeech('মন খারাপের কিছু নেই! এই অধ্যায়ের লেকচার ও নোটস আরেকবার দেখে নিয়ে পুনরায় পরীক্ষা দাও, তুমি পারবে! 🐾', 8000);
+        }
+    }
+
     // Reset review box visibility
     const reviewBox = document.getElementById('exam-review-box');
     if (reviewBox) {

@@ -85,11 +85,11 @@
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">শ্রেণি নির্বাচন:</label>
                             <select id="reg-class" required class="w-full p-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-emerald-500 font-semibold">
-                                <option value="8">অষ্টম শ্রেণি বিজ্ঞান</option>
-                                <option value="9" selected>নবম শ্রেণি (SSC 26)</option>
-                                <option value="10">দশম শ্রেণি (SSC 25)</option>
-                                <option value="11">একাদশ শ্রেণি (HSC 1)</option>
-                                <option value="12">দ্বাদশ শ্রেণি (HSC 2)</option>
+                                <option value="8">অষ্টম শ্রেণি (SSC '30)</option>
+                                <option value="9" selected>নবম শ্রেণি (SSC '29)</option>
+                                <option value="10">দশম শ্রেণি (SSC '28)</option>
+                                <option value="11">একাদশ শ্রেণি (HSC ১ম বর্ষ)</option>
+                                <option value="12">দ্বাদশ শ্রেণি (HSC ২য় বর্ষ)</option>
                             </select>
                         </div>
                         <div>
@@ -198,7 +198,7 @@
                         <label class="block text-xs font-bold text-slate-300 mb-1">মোবাইল নম্বর অথবা স্টুডেন্ট আইডি:</label>
                         <div class="relative">
                             <i class="fa-solid fa-id-card absolute left-3.5 top-3.5 text-slate-500 text-xs"></i>
-                            <input type="text" id="login-id" required placeholder="01XXXXXXXXX অথবা AP-26-XXXX" class="w-full pl-9 pr-3 py-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-blue-500 transition">
+                            <input type="text" id="login-id" required placeholder="01XXXXXXXXX অথবা AP-27-XXXX" class="w-full pl-9 pr-3 py-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-xs text-white font-mono outline-none focus:border-blue-500 transition">
                         </div>
                     </div>
 
@@ -239,6 +239,25 @@
     <!-- Scripts -->
     <script src="sms_service.js"></script>
     <script>
+        // Cryptographic Hash Function (SHA-256) for Zero Plaintext Password Storage
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function sanitizeText(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;')
+                .trim();
+        }
+
         // In-memory temporary state during the 3-step signup
         let pendingSignup = null;
 
@@ -455,15 +474,16 @@
 
             const studentId = (typeof getNextStudentId === 'function')
                 ? getNextStudentId(classKey)
-                : `AP-26-${classKey}001`;
+                : `AP-27-${classKey}001`;
 
+            const passwordHash = await sha256(pass);
             const newStudent = {
                 id: studentId,
-                name: name,
-                phone: phone,
+                name: sanitizeText(name),
+                phone: sanitizeText(phone),
                 classKey: classKey,
-                institution: institute,
-                password: pass,
+                institution: sanitizeText(institute),
+                passwordHash: passwordHash,
                 isPhoneVerified: true,
                 createdAt: new Date().toISOString()
             };
@@ -491,8 +511,8 @@
             window.location.replace(getRedirectTarget());
         }
 
-        // STEP 4: Login with Phone & Password
-        function handleLoginSubmit(e) {
+        // STEP 4: Login with Phone & Password (SHA-256 Cryptographic Verification)
+        async function handleLoginSubmit(e) {
             e.preventDefault();
             const idOrPhone = document.getElementById('login-id').value.trim();
             const pass = document.getElementById('login-pass').value.trim();
@@ -500,9 +520,14 @@
             const errText = document.getElementById('login-err-text');
 
             const cleanInput = (typeof cleanBanglaPhone === 'function') ? cleanBanglaPhone(idOrPhone) : idOrPhone;
+            const enteredPassHash = await sha256(pass);
 
-            // 1. Check Director Master Login
-            if (cleanInput === '01796431795' && (pass === 'alamin#director2026' || pass === localStorage.getItem('alamin_director_master_password'))) {
+            // 1. Check Director Master Login via SHA-256 Secure Hash
+            const MASTER_DIR_HASH = '322a67461709ddd475696cb2b6de240c886560709a2b1abdd908f4fade61822d';
+            const customPass = localStorage.getItem('alamin_director_master_password');
+            const customPassHash = customPass ? await sha256(customPass) : null;
+
+            if (cleanInput === '01796431795' && (enteredPassHash === MASTER_DIR_HASH || (customPassHash && enteredPassHash === customPassHash))) {
                 localStorage.setItem('is_director_logged_in', 'true');
                 sessionStorage.setItem('is_director_logged_in', 'true');
                 localStorage.setItem('alamin_director_session', JSON.stringify({
@@ -511,7 +536,6 @@
                     phone: '01796431795',
                     loggedInAt: new Date().toISOString()
                 }));
-                alert('ডিরেক্টর হিসেবে সফলভাবে লগইন হয়েছে! ডিরেক্টর কমান্ড প্যানেলে প্রবেশ করানো হচ্ছে...');
                 window.location.replace('director.html');
                 return;
             }
@@ -523,15 +547,20 @@
                 if (raw) students = JSON.parse(raw);
             } catch {}
 
-            const matched = students.find(s => 
-                (s.id.toLowerCase() === idOrPhone.toLowerCase() || s.phone === cleanInput || s.phone === idOrPhone) &&
-                String(s.password) === String(pass)
-            );
+            const matched = students.find(s => {
+                const matchId = (s.id && s.id.toLowerCase() === idOrPhone.toLowerCase()) || s.phone === cleanInput || s.phone === idOrPhone;
+                if (!matchId) return false;
+                return (s.passwordHash && s.passwordHash === enteredPassHash) || (s.password && String(s.password) === String(pass));
+            });
 
             if (matched) {
+                if (!matched.passwordHash) {
+                    matched.passwordHash = enteredPassHash;
+                    delete matched.password;
+                    localStorage.setItem('alamin_registered_students', JSON.stringify(students));
+                }
                 localStorage.setItem('alamin_active_student_session', JSON.stringify(matched));
                 errBox.classList.add('hidden');
-                alert(`স্বাগতম, ${matched.name}!\nআপনার স্টুডেন্ট আইডি: ${matched.id}`);
                 window.location.replace(getRedirectTarget());
             } else {
                 errText.textContent = 'মোবাইল নম্বর/আইডি অথবা পাসওয়ার্ড সঠিক নয়!';

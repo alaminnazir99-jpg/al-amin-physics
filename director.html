@@ -850,15 +850,18 @@
     <!-- Scripts -->
     <script src="sms_service.js"></script>
     <script>
-        /* ── Director Authentication & Logic ── */
+        /* ── Director Authentication & Logic (SHA-256 Cryptographic Verification) ── */
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
         const DIRECTOR_CREDENTIALS = {
             user: "01796431795",
-            defaultPass: "alamin#director2026"
+            masterHash: "322a67461709ddd475696cb2b6de240c886560709a2b1abdd908f4fade61822d"
         };
-
-        function getDirectorPassword() {
-            return localStorage.getItem(SMS_STORAGE_KEYS.DIRECTOR_PASS) || DIRECTOR_CREDENTIALS.defaultPass;
-        }
 
         function checkDirectorSession() {
             const isAuth = sessionStorage.getItem('is_director_logged_in') === 'true' || localStorage.getItem('is_director_logged_in') === 'true';
@@ -884,14 +887,19 @@
             }
         }
 
-        function handleDirectorLogin(e) {
+        async function handleDirectorLogin(e) {
             e.preventDefault();
             const userInput = document.getElementById('dir-login-user').value.trim();
             const passInput = document.getElementById('dir-login-pass').value.trim();
             const errBox = document.getElementById('dir-login-error');
-            const masterPass = getDirectorPassword();
+            const enteredHash = await sha256(passInput);
+            const customPass = localStorage.getItem(SMS_STORAGE_KEYS.DIRECTOR_PASS);
+            const customHash = customPass ? await sha256(customPass) : null;
 
-            if ((userInput === DIRECTOR_CREDENTIALS.user || userInput === 'director' || userInput === 'admin') && passInput === masterPass) {
+            const isAuthorized = (userInput === DIRECTOR_CREDENTIALS.user || userInput === 'director' || userInput === 'admin') &&
+                                 (enteredHash === DIRECTOR_CREDENTIALS.masterHash || (customHash && enteredHash === customHash));
+
+            if (isAuthorized) {
                 sessionStorage.setItem('is_director_logged_in', 'true');
                 localStorage.setItem('is_director_logged_in', 'true');
                 localStorage.setItem('alamin_director_session', JSON.stringify({
