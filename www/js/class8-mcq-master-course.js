@@ -282,6 +282,19 @@
         requests.unshift(newReq);
         setStorage(C8_STORAGE_KEYS.ENROLL_REQUESTS, requests);
 
+        // Real-Time Notification Broadcast to Director Panel & Push Alert
+        if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.broadcastNewEnrollment === 'function') {
+            window.DIRECTOR_NOTIFIER.broadcastNewEnrollment({
+                id: newReq.id,
+                courseTitle: '৮ম শ্রেণি বিজ্ঞান MCQ Course',
+                courseType: 'c8_mcq',
+                senderPhone: newReq.senderPhone,
+                transactionId: newReq.transactionId,
+                amount: newReq.amount,
+                submittedAt: newReq.submittedAt
+            });
+        }
+
         return {
             success: true,
             message: 'আপনার রিকোয়েস্ট সফলভাবে জমা হয়েছে! ডিরেক্টর প্যানেল যাচাই করে কোর্সটি সক্রিয় করবে।',

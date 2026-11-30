@@ -348,6 +348,20 @@
 
         requests.unshift(newReq);
         setStorage(STORAGE_KEYS.ENROLL_REQUESTS, requests);
+
+        // Real-Time Notification Broadcast to Director Panel & Push Alert
+        if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.broadcastNewEnrollment === 'function') {
+            window.DIRECTOR_NOTIFIER.broadcastNewEnrollment({
+                id: newReq.id,
+                courseTitle: 'SSC Physics MCQ Master Course',
+                courseType: 'ssc_mcq',
+                senderPhone: newReq.senderPhone,
+                transactionId: newReq.transactionId,
+                amount: newReq.amount,
+                submittedAt: newReq.submittedAt
+            });
+        }
+
         return { 
             success: true, 
             message: 'আপনার এনরোলমেন্ট তথ্য জমা হয়েছে। ডিরেক্টর যাচাইপূর্বক ২৪ ঘণ্টার মধ্যে কোর্স সক্রিয় করবেন।' 
@@ -356,7 +370,11 @@
 
     // Director-Only Activation
     function approveEnrollment(requestId) {
-        if (!window.isDirector && localStorage.getItem('alamin_director_session') !== 'active') {
+        const isAuth = window.isDirector || 
+                       localStorage.getItem('is_director_logged_in') === 'true' || 
+                       sessionStorage.getItem('is_director_logged_in') === 'true' || 
+                       Boolean(localStorage.getItem('alamin_director_session'));
+        if (!isAuth) {
             return { success: false, message: 'শুধুমাত্র ডিরেক্টর এই কোর্স অ্যাক্টিভ করতে পারবেন।' };
         }
 

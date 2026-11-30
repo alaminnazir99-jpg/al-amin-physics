@@ -75,6 +75,12 @@
 
             <!-- CTA Button -->
             <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- Director Crown 1-Click Access -->
+                <a href="director.html" class="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 font-bold rounded-xl text-xs transition border border-amber-300 shadow-xs relative active:scale-95" title="👑 ডিরেক্টর পোর্টাল ও নোটিফিকেশন">
+                    <i class="fa-solid fa-crown text-amber-600"></i>
+                    <span class="hidden sm:inline">ডিরেক্টর</span>
+                    <span id="index-crown-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[9px] font-black flex items-center justify-center animate-bounce shadow">0</span>
+                </a>
                 <button onclick="openQrModal()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition border border-slate-300" title="মোবাইলে স্ক্যান করতে QR কোড দেখুন">
                     <i class="fa-solid fa-qrcode text-blue-600"></i> QR কোড
                 </button>
@@ -570,6 +576,7 @@
     </div>
 
     <script src="js/mcq-master-course.js"></script>
+    <script src="js/director-notification.js"></script>
     <script>
         function openEnrollModal() {
             const m = document.getElementById('mcq-enrollment-modal');
@@ -787,5 +794,25 @@
         }
     </script>
         
+
+    <script>
+        function updateIndexDirectorBadges() {
+            if (!window.DIRECTOR_NOTIFIER) return;
+            const pending = window.DIRECTOR_NOTIFIER.getAllPendingEnrollments();
+            const count = pending.length;
+            const badge = document.getElementById('index-crown-badge');
+            if (badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+        }
+        document.addEventListener('DOMContentLoaded', updateIndexDirectorBadges);
+        setInterval(updateIndexDirectorBadges, 4000);
+    </script>
+
 </body>
 </html>
