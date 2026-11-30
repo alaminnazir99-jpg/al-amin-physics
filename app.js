@@ -2564,74 +2564,62 @@ function switchStudentAuthTab(tab) {
     }
 }
 
+// In-memory pending signup state for OTP
+window.__pendingSignup = null;
+
 function enforceStudentAuth(force = false) {
     const isDirector = localStorage.getItem('is_director_logged_in') === 'true' || sessionStorage.getItem('is_director_logged_in') === 'true';
     const activeStudent = getActiveStudentSession();
     const wall = document.getElementById('student-login-wall');
     if (!wall) return;
 
+    // Strict Enforcement: If not logged in as student or director, wall MUST be visible
     if (isDirector || activeStudent) {
         wall.classList.add('hidden');
-    } else if (force) {
-        wall.classList.remove('hidden');
     } else {
-        wall.classList.add('hidden');
+        wall.classList.remove('hidden');
     }
 }
 
 function switchWallTab(tab) {
-    const btnLogin = document.getElementById('wall-tab-login-btn');
     const btnReg = document.getElementById('wall-tab-reg-btn');
-    const paneLogin = document.getElementById('wall-pane-login');
+    const btnLogin = document.getElementById('wall-tab-login-btn');
     const paneReg = document.getElementById('wall-pane-register');
+    const paneOtp = document.getElementById('wall-pane-otp');
+    const paneLogin = document.getElementById('wall-pane-login');
+    const subTitle = document.getElementById('wall-header-subtitle');
 
-    if (tab === 'login') {
-        if (btnLogin) btnLogin.className = "py-2.5 rounded-xl transition bg-white text-blue-600 shadow-sm";
-        if (btnReg) btnReg.className = "py-2.5 rounded-xl transition text-slate-600 hover:text-slate-900";
-        if (paneLogin) paneLogin.classList.remove('hidden');
-        if (paneReg) paneReg.classList.add('hidden');
-    } else {
-        if (btnLogin) btnLogin.className = "py-2.5 rounded-xl transition text-slate-600 hover:text-slate-900";
+    if (tab === 'register') {
         if (btnReg) btnReg.className = "py-2.5 rounded-xl transition bg-white text-emerald-600 shadow-sm";
-        if (paneLogin) paneLogin.classList.add('hidden');
+        if (btnLogin) btnLogin.className = "py-2.5 rounded-xl transition text-slate-600 hover:text-slate-900";
         if (paneReg) paneReg.classList.remove('hidden');
+        if (paneOtp) paneOtp.classList.add('hidden');
+        if (paneLogin) paneLogin.classList.add('hidden');
+        if (subTitle) subTitle.textContent = "১ম ধাপ: আপনার তথ্য দিন এবং OTP কোড গ্রহণ করুন";
+    } else if (tab === 'otp') {
+        if (btnReg) btnReg.className = "py-2.5 rounded-xl transition bg-white text-emerald-600 shadow-sm";
+        if (btnLogin) btnLogin.className = "py-2.5 rounded-xl transition text-slate-600 hover:text-slate-900";
+        if (paneReg) paneReg.classList.add('hidden');
+        if (paneOtp) paneOtp.classList.remove('hidden');
+        if (paneLogin) paneLogin.classList.add('hidden');
+        if (subTitle) subTitle.textContent = "২য় ধাপ: আপনার ফোনে পাঠানো OTP কোডটি লিখুন";
+    } else if (tab === 'login') {
+        if (btnReg) btnReg.className = "py-2.5 rounded-xl transition text-slate-600 hover:text-slate-900";
+        if (btnLogin) btnLogin.className = "py-2.5 rounded-xl transition bg-white text-blue-600 shadow-sm";
+        if (paneReg) paneReg.classList.add('hidden');
+        if (paneOtp) paneOtp.classList.add('hidden');
+        if (paneLogin) paneLogin.classList.remove('hidden');
+        if (subTitle) subTitle.textContent = "৩য় ধাপ: মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন";
     }
 }
 
-function handleWallLoginSubmit(e) {
-    e.preventDefault();
-    const idOrPhone = document.getElementById('wall-login-id').value.trim();
-    const pass = document.getElementById('wall-login-pass').value.trim();
-    const errBox = document.getElementById('wall-login-err');
-
-    let students = [];
-    try {
-        const raw = localStorage.getItem('alamin_registered_students');
-        if (raw) students = JSON.parse(raw);
-    } catch {}
-
-    const cleanInput = (typeof cleanBanglaPhone === 'function') ? cleanBanglaPhone(idOrPhone) : idOrPhone;
-
-    const matched = students.find(s => 
-        (s.id.toLowerCase() === idOrPhone.toLowerCase() || s.phone === cleanInput || s.phone === idOrPhone) &&
-        String(s.password) === String(pass)
-    );
-
-    if (matched) {
-        setActiveStudentSession(matched);
-        if (errBox) errBox.classList.add('hidden');
-        alert(`স্বাগতম, ${matched.name}!\nআপনার স্টুডেন্ট আইডি: ${matched.id}`);
-    } else {
-        if (errBox) errBox.classList.remove('hidden');
-    }
-}
-
+// 1. STEP 1: Handle Registration Submission & Dispatch OTP
 async function handleWallRegisterSubmit(e) {
     e.preventDefault();
     const name = document.getElementById('wall-reg-name').value.trim();
     const rawPhone = document.getElementById('wall-reg-phone').value.trim();
     const classKey = document.getElementById('wall-reg-class').value;
-    const institute = document.getElementById('wall-reg-institute').value.trim();
+    const institute = (document.getElementById('wall-reg-institute')?.value || '').trim();
     const pass = document.getElementById('wall-reg-pass').value.trim();
     const errBox = document.getElementById('wall-reg-err');
     const submitBtn = document.getElementById('wall-reg-btn-submit');
@@ -2663,11 +2651,106 @@ async function handleWallRegisterSubmit(e) {
     const existing = students.find(s => s.phone === phone);
     if (existing) {
         if (errBox) {
-            errBox.textContent = `এই মোবাইল নম্বরটি দিয়ে ইতোমধ্যে আইডি (${existing.id}) খোলা হয়েছে! অনুগ্রহ করে লগইন করুন।`;
+            errBox.textContent = `এই মোবাইল নম্বর (${phone}) দিয়ে ইতোমধ্যে অ্যাকাউন্ট খোলা আছে! সরাসরি লগইন করুন।`;
+            errBox.classList.remove('hidden');
+        }
+        setTimeout(() => {
+            switchWallTab('login');
+            const loginInput = document.getElementById('wall-login-id');
+            if (loginInput) loginInput.value = phone;
+        }, 1500);
+        return;
+    }
+
+    // Generate 4-digit OTP
+    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+    window.__pendingSignup = {
+        name,
+        phone,
+        classKey,
+        institute,
+        pass,
+        otp,
+        expiresAt: Date.now() + 5 * 60 * 1000
+    };
+
+    if (errBox) errBox.classList.add('hidden');
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> OTP পাঠানো হচ্ছে...`;
+    }
+
+    // Send Single SMS via BulkSMSBD
+    const otpSms = `Al amin Physics: Your verification OTP is ${otp}. Valid for 5 minutes. Do not share this code.`;
+    if (typeof sendSmsNotification === 'function') {
+        await sendSmsNotification({
+            to: phone,
+            message: otpSms,
+            purpose: 'Phone Verification OTP',
+            recipientName: name
+        });
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> ওটিপি (OTP) পাঠান ও সাইন আপ করুন`;
+    }
+
+    // Update OTP UI
+    const phoneDisp = document.getElementById('otp-phone-display');
+    if (phoneDisp) phoneDisp.textContent = phone;
+    const simHint = document.getElementById('otp-simulation-hint');
+    if (simHint) simHint.textContent = `আপনার ওটিপি কোড: ${otp}`;
+
+    switchWallTab('otp');
+}
+
+// 2. STEP 2: Verify OTP
+async function handleOtpVerificationSubmit(e) {
+    e.preventDefault();
+    const inputOtp = document.getElementById('wall-otp-input').value.trim();
+    const errBox = document.getElementById('wall-otp-err');
+    const verifyBtn = document.getElementById('btn-verify-otp');
+
+    if (!window.__pendingSignup) {
+        if (errBox) {
+            errBox.textContent = 'রেজিস্ট্রেশন তথ্য পাওয়া যায়নি। অনুগ্রহ করে পুনরায় সাইন আপ করুন।';
+            errBox.classList.remove('hidden');
+        }
+        switchWallTab('register');
+        return;
+    }
+
+    if (Date.now() > window.__pendingSignup.expiresAt) {
+        if (errBox) {
+            errBox.textContent = 'ওটিপি কোডের মেয়াদ শেষ হয়ে গেছে। পুনরায় ওটিপি পাঠান।';
             errBox.classList.remove('hidden');
         }
         return;
     }
+
+    if (inputOtp !== window.__pendingSignup.otp) {
+        if (errBox) {
+            errBox.textContent = 'ভুল ওটিপি কোড! অনুগ্রহ করে সঠিক ৪-সংখ্যার কোড লিখুন।';
+            errBox.classList.remove('hidden');
+        }
+        return;
+    }
+
+    // OTP Verified! Create Student ID
+    if (verifyBtn) {
+        verifyBtn.disabled = true;
+        verifyBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> অ্যাকাউন্ট তৈরি হচ্ছে...`;
+    }
+
+    const { name, phone, classKey, institute, pass } = window.__pendingSignup;
+
+    let students = [];
+    try {
+        const raw = localStorage.getItem('alamin_registered_students');
+        if (raw) students = JSON.parse(raw);
+    } catch {}
 
     const studentId = (typeof getNextStudentId === 'function')
         ? getNextStudentId(classKey)
@@ -2680,6 +2763,7 @@ async function handleWallRegisterSubmit(e) {
         classKey: classKey,
         institution: institute,
         password: pass,
+        isPhoneVerified: true,
         createdAt: new Date().toISOString()
     };
 
@@ -2688,32 +2772,119 @@ async function handleWallRegisterSubmit(e) {
         localStorage.setItem('alamin_registered_students', JSON.stringify(students));
     } catch {}
 
-    if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> SMS পাঠানো হচ্ছে...`;
-    }
-
-    const smsMessage = (typeof makeStudentSmsMessage === 'function')
-        ? makeStudentSmsMessage(name, studentId)
-        : `Al amin Physics: Welcome ${name.split(' ')[0]}! Your Student ID is ${studentId}. Keep it safe to login at al-amin-physics.vercel.app`;
-
+    // Send Welcome SMS with Student ID
+    const welcomeMsg = `Al amin Physics: Welcome ${name.split(' ')[0]}! Account verified. Your Student ID is ${studentId}. Use this phone & your password to login.`;
     if (typeof sendSmsNotification === 'function') {
-        await sendSmsNotification({
+        sendSmsNotification({
             to: phone,
-            message: smsMessage,
-            purpose: 'Student Registration ID',
+            message: welcomeMsg,
+            purpose: 'Welcome Student ID',
             recipientName: name
         });
     }
 
-    setActiveStudentSession(newStudent);
+    window.__pendingSignup = null;
 
-    if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `<i class="fa-solid fa-user-plus"></i> অ্যাকাউন্ট তৈরি করুন ও SMS পান`;
+    if (verifyBtn) {
+        verifyBtn.disabled = false;
+        verifyBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> ভেরিফিকেশন সম্পন্ন করুন`;
     }
 
-    alert(`অভিনন্দন, ${name}!\nআপনার রেজিস্ট্রেশন সফল হয়েছে এবং আপনার মোবাইলে (${phone}) স্টুডেন্ট আইডি প্রেরণ করা হয়েছে।\nআপনার স্টুডেন্ট আইডি: ${studentId}`);
+    alert(`অভিনন্দন, ${name}!
+আপনার মোবাইল নম্বরটি সফলভাবে ভেরিফাইড হয়েছে এবং স্টুডেন্ট অ্যাকাউন্ট তৈরি সম্পন্ন হয়েছে।
+
+আপনার স্টুডেন্ট আইডি: ${studentId}
+এখন এই মোবাইল নম্বর ও আপনার নির্ধারিত পাসওয়ার্ড দিয়ে লগইন করুন।`);
+
+    // Pre-fill login form and switch to login tab
+    switchWallTab('login');
+    const loginIdInput = document.getElementById('wall-login-id');
+    const loginPassInput = document.getElementById('wall-login-pass');
+    if (loginIdInput) loginIdInput.value = phone;
+    if (loginPassInput) {
+        loginPassInput.value = pass;
+        loginPassInput.focus();
+    }
+}
+
+function resendRegistrationOtp() {
+    if (!window.__pendingSignup) {
+        alert('কোনো রেজিস্ট্রেশন তথ্য নেই। অনুগ্রহ করে প্রথমে সাইন আপ করুন।');
+        switchWallTab('register');
+        return;
+    }
+    const newOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    window.__pendingSignup.otp = newOtp;
+    window.__pendingSignup.expiresAt = Date.now() + 5 * 60 * 1000;
+
+    const simHint = document.getElementById('otp-simulation-hint');
+    if (simHint) simHint.textContent = `নতুন ওটিপি কোড: ${newOtp}`;
+
+    const otpSms = `Al amin Physics: Your new verification OTP is ${newOtp}. Valid for 5 minutes.`;
+    if (typeof sendSmsNotification === 'function') {
+        sendSmsNotification({
+            to: window.__pendingSignup.phone,
+            message: otpSms,
+            purpose: 'Resend OTP',
+            recipientName: window.__pendingSignup.name
+        });
+    }
+
+    alert(`আপনার নম্বরে (${window.__pendingSignup.phone}) নতুন ওটিপি কোড পাঠানো হয়েছে।`);
+}
+
+// 3. STEP 3: Handle Login
+function handleWallLoginSubmit(e) {
+    e.preventDefault();
+    const idOrPhone = document.getElementById('wall-login-id').value.trim();
+    const pass = document.getElementById('wall-login-pass').value.trim();
+    const errBox = document.getElementById('wall-login-err');
+
+    const cleanInput = (typeof cleanBanglaPhone === 'function') ? cleanBanglaPhone(idOrPhone) : idOrPhone;
+
+    // Check Director Master Login
+    if (cleanInput === '01796431795' && (pass === 'alamin#director2026' || pass === localStorage.getItem('alamin_director_master_password'))) {
+        localStorage.setItem('is_director_logged_in', 'true');
+        sessionStorage.setItem('is_director_logged_in', 'true');
+        localStorage.setItem('alamin_director_session', JSON.stringify({
+            role: 'director',
+            name: 'আল আমিন স্যার',
+            phone: '01796431795',
+            loggedInAt: new Date().toISOString()
+        }));
+        alert('ডিরেক্টর হিসেবে সফলভাবে লগইন হয়েছে! ডিরেক্টর কমান্ড সেন্টারে প্রবেশ করানো হচ্ছে...');
+        window.location.href = 'director.html';
+        return;
+    }
+
+    let students = [];
+    try {
+        const raw = localStorage.getItem('alamin_registered_students');
+        if (raw) students = JSON.parse(raw);
+    } catch {}
+
+    const matched = students.find(s => 
+        (s.id.toLowerCase() === idOrPhone.toLowerCase() || s.phone === cleanInput || s.phone === idOrPhone) &&
+        String(s.password) === String(pass)
+    );
+
+    if (matched) {
+        setActiveStudentSession(matched);
+        if (errBox) errBox.classList.add('hidden');
+        const wall = document.getElementById('student-login-wall');
+        if (wall) wall.classList.add('hidden');
+        alert(`স্বাগতম, ${matched.name}!
+আপনার স্টুডেন্ট আইডি: ${matched.id}`);
+        updateStudentHeaderSessionUI();
+        if (matched.classKey) {
+            selectLevelAndOpen(matched.classKey === '8' ? 'class8' : matched.classKey === '9' || matched.classKey === '10' ? 'ssc' : 'hsc1');
+        }
+    } else {
+        if (errBox) {
+            errBox.textContent = 'মোবাইল নম্বর/আইডি অথবা পাসওয়ার্ড সঠিক নয়!';
+            errBox.classList.remove('hidden');
+        }
+    }
 }
 
 function getActiveStudentSession() {
