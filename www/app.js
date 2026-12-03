@@ -1231,14 +1231,17 @@ function renderChapterData() {
     /* ── 9. PAID COURSE ── */
     const isDirector = localStorage.getItem('is_director_logged_in') === 'true' || sessionStorage.getItem('is_director_logged_in') === 'true';
     const isEnrolled = enrolledCourses[chap.id] || isDirector;
-    document.getElementById('paid-course-title').textContent = `${chap.title} - স্পেশাল প্রিমিয়াম কোর্স`;
+    const paidTitleEl = document.getElementById('paid-course-title');
+    if (paidTitleEl) paidTitleEl.textContent = `${chap.title} - স্পেশাল প্রিমিয়াম কোর্স`;
     const actionBox = document.getElementById('enrollment-action-container');
-    if (isDirector) {
-        actionBox.innerHTML = `<div class="px-6 py-3.5 bg-gradient-to-r from-amber-600 to-amber-500 text-slate-950 font-black rounded-xl flex items-center gap-2 text-sm shadow-xl"><i class="fa-solid fa-crown text-lg"></i> ডিরেক্টর মোড: সকল পেইড ক্লাস ও ফিচার আপনার জন্য আনলকড</div>`;
-    } else {
-        actionBox.innerHTML = isEnrolled
-            ? `<div class="px-6 py-3.5 bg-blue-600 text-white font-black rounded-xl flex items-center gap-2 text-sm shadow-xl"><i class="fa-solid fa-circle-check text-lg"></i> কোর্সে এনরোল্ড আছেন (All Unlocked)</div>`
-            : `<button onclick="openPaymentModal()" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black rounded-xl shadow-lg transition transform hover:scale-[1.02]"><i class="fa-solid fa-lock-open mr-2"></i> এখনই এনরোল করুন (bKash/Nagad)</button>`;
+    if (actionBox) {
+        if (isDirector) {
+            actionBox.innerHTML = `<div class="px-6 py-3.5 bg-gradient-to-r from-amber-600 to-amber-500 text-slate-950 font-black rounded-xl flex items-center gap-2 text-sm shadow-xl"><i class="fa-solid fa-crown text-lg"></i> ডিরেক্টর মোড: সকল পেইড ক্লাস ও ফিচার আপনার জন্য আনলকড</div>`;
+        } else {
+            actionBox.innerHTML = isEnrolled
+                ? `<div class="px-6 py-3.5 bg-blue-600 text-white font-black rounded-xl flex items-center gap-2 text-sm shadow-xl"><i class="fa-solid fa-circle-check text-lg"></i> কোর্সে এনরোল্ড আছেন (All Unlocked)</div>`
+                : `<button onclick="openPaymentModal()" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-black rounded-xl shadow-lg transition transform hover:scale-[1.02]"><i class="fa-solid fa-lock-open mr-2"></i> এখনই এনরোল করুন (bKash/Nagad)</button>`;
+        }
     }
 }
 
