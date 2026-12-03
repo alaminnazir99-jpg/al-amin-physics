@@ -192,7 +192,7 @@
                     <h5 class="text-xs font-black text-white mt-1">${payload.courseTitle}</h5>
                     <div class="mt-1 text-[11px] text-slate-300 space-y-0.5">
                         <div>ফোন: <strong class="text-white font-mono">${payload.phone || payload.senderPhone}</strong></div>
-                        <div>TrxID: <strong class="text-amber-300 font-mono">${payload.trxId || payload.transactionId}</strong> (৳ ${payload.amount || 199})</div>
+                        <div>TrxID: <strong class="text-amber-300 font-mono">${payload.trxId || payload.transactionId}</strong> (৳ ${payload.amount || 250})</div>
                     </div>
                     <div class="mt-2.5 flex items-center gap-2">
                         <a href="director.html" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs text-center transition flex items-center justify-center gap-1">
@@ -225,7 +225,7 @@
                     studentPhone: payload.studentPhone || '',
                     senderPhone: payload.senderPhone || payload.phone || '',
                     transactionId: payload.transactionId || payload.trxId || '',
-                    amount: Number(payload.amount) || 199,
+                    amount: Number(payload.amount) || 250,
                     submittedAt: payload.submittedAt || new Date().toISOString(),
                     status: 'pending'
                 }, { merge: true }).catch(() => {});
@@ -246,7 +246,7 @@
                     studentPhone: payload.studentPhone,
                     senderPhone: payload.senderPhone || payload.phone,
                     transactionId: payload.transactionId || payload.trxId,
-                    amount: payload.amount || 199,
+                    amount: payload.amount || 250,
                     submittedAt: payload.submittedAt
                 })
             });
@@ -285,7 +285,7 @@
                             studentPhone: req.studentPhone || req.senderPhone || req.phone || '',
                             senderPhone: req.senderPhone || req.phone || '',
                             transactionId: req.transactionId || req.trxId || '',
-                            amount: req.amount || 199,
+                            amount: req.amount || 250,
                             submittedAt: req.submittedAt || req.createdAt || new Date().toISOString()
                         });
                         if (res && (res.synced || res.duplicate)) {
@@ -323,7 +323,7 @@
             senderPhone: data.senderPhone || data.phone || '',
             trxId: data.transactionId || data.trxId || '',
             transactionId: data.transactionId || data.trxId || '',
-            amount: data.amount || 199,
+            amount: data.amount || 250,
             submittedAt: data.submittedAt || new Date().toISOString(),
             id: data.id || ('REQ_' + Date.now())
         };
@@ -410,7 +410,7 @@
             studentPhone: student ? (student.phone || cleanPhone) : cleanPhone,
             senderPhone: cleanPhone,
             transactionId: cleanTrx,
-            amount: 199,
+            amount: 250,
             submittedAt: new Date().toISOString(),
             timestamp: Date.now(),
             status: 'pending'
@@ -439,7 +439,7 @@
                 courseTitle: 'SSC Physics MCQ Master Course',
                 badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
                 badgeText: 'SSC Physics',
-                amount: 199
+                amount: 250
             },
             {
                 key: 'alamin_c8_mcq_enroll_requests',
@@ -447,7 +447,7 @@
                 courseTitle: '৮ম শ্রেণি বিজ্ঞান MCQ Course',
                 badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
                 badgeText: 'Class 8 Science',
-                amount: 199
+                amount: 250
             },
             {
                 key: 'alamin_sim_lab_enroll_requests',
@@ -455,7 +455,7 @@
                 courseTitle: 'ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স',
                 badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
                 badgeText: 'Simulation Lab',
-                amount: 199
+                amount: 250
             }
         ];
 

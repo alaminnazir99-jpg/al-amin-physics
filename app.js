@@ -1515,7 +1515,7 @@ function renderChapterSimulation(preferredLabId = null) {
                         </p>
                         <div class="flex items-center gap-3 pt-2">
                             <button onclick="openRelevantCourseForLevel(currentLevel)" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm transition shadow-lg flex items-center gap-2">
-                                <i class="fa-solid fa-bolt"></i> এখনই আনলক করুন (৳ ১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এখনই আনলক করুন (৳ ২৫০)
                             </button>
                             <button onclick="switchStudySimulationLab('${displayLabs[0].id}', 1)" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold border border-slate-700 transition">
                                 ১ম ফ্রি ল্যাব দেখুন
@@ -1543,7 +1543,7 @@ function renderChapterSimulation(preferredLabId = null) {
                 </div>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
                     <button onclick="openRelevantCourseForLevel(currentLevel)" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs transition whitespace-nowrap shadow-xs">
-                        ল্যাব কোর্স অফার (৳ ১৯৯)
+                        ল্যাব কোর্স অফার (৳ ২৫০)
                     </button>
                 </div>
             </div>
@@ -2165,7 +2165,7 @@ function renderChapterExamSets() {
                     </button>
                 ` : `
                     <button onclick="promptCourseUnlockForExam(currentLevel, '${s.id}')" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-amber-500 hover:text-slate-950 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs">
-                        <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
+                        <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ২৫০)</span>
                     </button>
                 `}
             </div>
@@ -3980,7 +3980,7 @@ function initMasterCourseHub() {
                         </button>
                     ` : `
                         <button onclick="${enrollFn}" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-amber-500 hover:text-slate-950 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
+                            <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ২৫০)</span>
                         </button>
                     `}
                 </div>

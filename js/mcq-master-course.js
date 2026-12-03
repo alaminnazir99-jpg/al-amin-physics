@@ -3,7 +3,7 @@
  * Al Amin Physics (Official)
  * 
  * Rules & Architecture strictly adhere to the specification:
- * - One-time course, regular ৳550, launch offer ৳199
+ * - One-time course, regular ৳750, launch offer ৳250
  * - Merchant account: 01896464903
  * - 90 Exams total:
  *    * 13 Chapters x 6 sets = 78 chapter exams (3x15 Qs, 3x25 Qs)
@@ -24,8 +24,8 @@
     const MCQ_CONFIG = {
         courseId: 'ssc-physics-mcq-master',
         courseName: 'SSC Physics MCQ Master Course',
-        regularPrice: 550,
-        launchPrice: 199,
+        regularPrice: 750,
+        launchPrice: 250,
         merchantNumber: '01896464903',
         totalExams: 90,
         totalQuestionsPool: 1365,

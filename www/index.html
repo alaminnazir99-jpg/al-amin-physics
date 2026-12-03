@@ -75,6 +75,9 @@
 
             <!-- CTA Button & Auth State -->
             <div class="flex items-center gap-2 sm:gap-2.5">
+                <button onclick="(function(){const u=new URL(window.location.href);u.searchParams.set('v',Date.now());window.location.replace(u.toString());})()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition border border-slate-300 cursor-pointer" title="নতুন আপডেট দেখতে রিফ্রেশ করুন">
+                    <i class="fa-solid fa-arrows-rotate text-blue-600"></i> <span class="hidden sm:inline">রিফ্রেশ</span>
+                </button>
                 <div id="index-auth-container" class="inline-flex items-center">
                     <a href="login.html?redirect=study.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition shadow-md shadow-blue-500/20 active:scale-95">
                         <i class="fa-solid fa-right-to-bracket"></i>
@@ -312,14 +315,14 @@
                         <div>
                             <span class="text-xs text-slate-400 block font-semibold">এককালীন কোর্স ফি:</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span class="text-2xl font-black text-teal-400">৳ ১৯৯</span>
-                                <span class="text-sm line-through text-slate-500">৳ ৫৫০</span>
-                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">৬৪% ছাড়</span>
+                                <span class="text-2xl font-black text-teal-400">৳ ২৫০</span>
+                                <span class="text-sm line-through text-slate-500">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="openClass8EnrollModal()" class="px-5 py-3 bg-gradient-to-r from-teal-400 to-emerald-500 hover:from-teal-300 hover:to-emerald-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg shadow-teal-500/20 flex items-center gap-1.5 whitespace-nowrap">
-                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ২৫০)
                             </button>
                             <a href="study.html" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition border border-slate-700 whitespace-nowrap flex items-center gap-1">
                                 <i class="fa-solid fa-play text-teal-400"></i> ফ্রি ট্রায়াল দিন
@@ -355,13 +358,14 @@
                         <div>
                             <span class="text-xs text-slate-400 block font-semibold">স্ট্যান্ডঅ্যালোন ফি:</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span class="text-2xl font-black text-cyan-400">৳ ১৯৯</span>
-                                <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-500/30">যেকোনো কোর্সে ফ্রি</span>
+                                <span class="text-2xl font-black text-cyan-400">৳ ২৫০</span>
+                                <span class="text-sm line-through text-slate-500">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="openSimLabEnrollModal()" class="px-5 py-3 bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 whitespace-nowrap">
-                                <i class="fa-solid fa-bolt"></i> এনরোল (৳ ১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এনরোল (৳ ২৫০)
                             </button>
                             <a href="simulations/index.html" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition border border-slate-700 whitespace-nowrap flex items-center gap-1">
                                 <i class="fa-solid fa-flask text-cyan-400"></i> ফ্রি ল্যাব চালান
@@ -400,14 +404,14 @@
                         <div>
                             <span class="text-xs text-slate-400 block font-semibold">এককালীন কোর্স ফি (কোনো মাসিক চার্জ নেই):</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span class="text-2xl font-black text-amber-400">৳ ১৯৯</span>
-                                <span class="text-sm line-through text-slate-500">৳ ৫৫০</span>
-                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">৬৪% ছাড়</span>
+                                <span class="text-2xl font-black text-amber-400">৳ ২৫০</span>
+                                <span class="text-sm line-through text-slate-500">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold border border-emerald-500/30">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="openEnrollModal()" class="px-5 py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs transition shadow-lg shadow-amber-500/20 flex items-center gap-1.5 whitespace-nowrap">
-                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ২৫০)
                             </button>
                             <a href="study.html" class="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition border border-slate-700 whitespace-nowrap flex items-center gap-1">
                                 <i class="fa-solid fa-play text-blue-400"></i> কোর্স বিস্তারিত
@@ -562,7 +566,7 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-black text-white">SSC Physics MCQ Master Course</h3>
-                    <p class="text-xs text-amber-400 font-semibold">লঞ্চ অফার ফি: মাত্র ১৯৯ টাকা (এককালীন)</p>
+                    <p class="text-xs text-amber-400 font-semibold">লঞ্চ অফার ফি: মাত্র <span class="line-through text-slate-400 mr-1">৭৫০</span> ২৫০ টাকা (এককালীন)</p>
                 </div>
             </div>
 
@@ -578,7 +582,7 @@
                     </button>
                 </div>
                 <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-400 pt-1">
-                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>১৯৯ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
+                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>২৫০ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
                     <li>পেমেন্ট সফল হলে প্রাপ্ত <strong>TrxID</strong> এবং <strong>যে নম্বর থেকে টাকা পাঠিয়েছেন</strong> তা নিচে জমা দিন।</li>
                     <li>ডিরেক্টর কর্তৃক ম্যানুয়ালি যাচাই সাপেক্ষে কোর্সটি অবিলম্বে সক্রিয় হবে।</li>
                 </ul>
@@ -673,7 +677,7 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-black text-white">Class 8 Science MCQ Master Course</h3>
-                    <p class="text-xs text-teal-400 font-semibold">লঞ্চ অফার ফি: মাত্র ১৯৯ টাকা (এককালীন)</p>
+                    <p class="text-xs text-teal-400 font-semibold">লঞ্চ অফার ফি: মাত্র <span class="line-through text-slate-400 mr-1">৭৫০</span> ২৫০ টাকা (এককালীন)</p>
                 </div>
             </div>
 
@@ -689,7 +693,7 @@
                     </button>
                 </div>
                 <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-400 pt-1">
-                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>১৯৯ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
+                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>২৫০ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
                     <li>পেমেন্ট সফল হলে প্রাপ্ত <strong>TrxID</strong> এবং <strong>যে নম্বর থেকে টাকা পাঠিয়েছেন</strong> তা নিচে জমা দিন।</li>
                 </ul>
             </div>
@@ -729,7 +733,7 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-black text-white">ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স (২৬+ ল্যাব)</h3>
-                    <p class="text-xs text-cyan-400 font-semibold">স্ট্যান্ডঅ্যালোন ফি: ১৯৯ টাকা (যেকোনো কোর্স কিনলে সম্পূর্ণ ফ্রি)</p>
+                    <p class="text-xs text-cyan-400 font-semibold">স্ট্যান্ডঅ্যালোন ফি: <span class="line-through text-slate-400 mr-1">৭৫০</span> ২৫০ টাকা (যেকোনো কোর্স কিনলে সম্পূর্ণ ফ্রি)</p>
                 </div>
             </div>
 
@@ -745,7 +749,7 @@
                     </button>
                 </div>
                 <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-400 pt-1">
-                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>১৯৯ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
+                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>২৫০ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
                     <li>পেমেন্ট সফল হলে প্রাপ্ত <strong>TrxID</strong> এবং <strong>যে নম্বর থেকে টাকা পাঠিয়েছেন</strong> তা নিচে জমা দিন।</li>
                 </ul>
             </div>

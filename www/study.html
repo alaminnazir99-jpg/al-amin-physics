@@ -98,8 +98,12 @@
                 </div>
             </nav>
 
-            <!-- Right Actions: Dark Mode + Role -->
+            <!-- Right Actions: Refresh + Dark Mode + Role -->
             <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="(function(){const u=new URL(window.location.href);u.searchParams.set('v',Date.now());window.location.replace(u.toString());})()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition border border-slate-200 shadow-xs cursor-pointer" title="অ্যাপ রিফ্রেশ করুন">
+                    <i class="fa-solid fa-arrows-rotate text-blue-600"></i>
+                    <span class="hidden sm:inline">রিফ্রেশ</span>
+                </button>
                 <!-- Dark Mode Toggle -->
                 <div id="dark-mode-toggle-wrap" class="flex items-center gap-1.5">
                     <span id="dark-icon" class="text-base select-none">🌙</span>
@@ -386,9 +390,9 @@
                         <div class="flex items-baseline justify-between">
                             <span class="text-[11px] text-slate-400 font-semibold">এককালীন অফার ফি:</span>
                             <div class="flex items-baseline gap-2">
-                                <span class="text-2xl font-black text-teal-400">৳ ১৯৯</span>
-                                <span class="text-xs line-through text-slate-400">৳ ৫৫০</span>
-                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৪% ছাড়</span>
+                                <span class="text-2xl font-black text-teal-400">৳ ২৫০</span>
+                                <span class="text-xs line-through text-slate-400">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৭% ছাড়</span>
                             </div>
                         </div>
 
@@ -403,7 +407,7 @@
                         </div>
 
                         <button onclick="openClass8EnrollModal()" class="w-full py-2 px-3 rounded-xl bg-teal-600/30 hover:bg-teal-600/50 text-teal-200 text-xs font-bold transition text-center flex items-center justify-center gap-1.5 border border-teal-500/30">
-                            <i class="fa-solid fa-bolt"></i> <span>কোর্সটি এনরোল করুন (৳ ১৯৯)</span>
+                            <i class="fa-solid fa-bolt"></i> <span>কোর্সটি এনরোল করুন (৳ ২৫০)</span>
                         </button>
                     </div>
                 </div>
@@ -442,9 +446,9 @@
                         <div class="flex items-baseline justify-between">
                             <span class="text-[11px] text-slate-400 font-semibold">এককালীন অফার ফি:</span>
                             <div class="flex items-baseline gap-2">
-                                <span class="text-2xl font-black text-amber-400">৳ ১৯৯</span>
-                                <span class="text-xs line-through text-slate-400">৳ ৫৫০</span>
-                                <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">৬৪% ছাড়</span>
+                                <span class="text-2xl font-black text-amber-400">৳ ২৫০</span>
+                                <span class="text-xs line-through text-slate-400">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">৬৭% ছাড়</span>
                             </div>
                         </div>
 
@@ -459,7 +463,7 @@
                         </div>
 
                         <button onclick="openEnrollModal()" class="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold transition text-center flex items-center justify-center gap-1.5 border border-amber-500/30">
-                            <i class="fa-solid fa-bolt"></i> <span>কোর্সটি এনরোল করুন (৳ ১৯৯)</span>
+                            <i class="fa-solid fa-bolt"></i> <span>কোর্সটি এনরোল করুন (৳ ২৫০)</span>
                         </button>
                     </div>
                 </div>
@@ -500,8 +504,9 @@
                         <div class="flex items-baseline justify-between">
                             <span class="text-[11px] text-slate-400 font-semibold">স্ট্যান্ডঅ্যালোন ফি:</span>
                             <div class="flex items-baseline gap-2">
-                                <span class="text-2xl font-black text-cyan-400">৳ ১৯৯</span>
-                                <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold border border-amber-500/30">যেকোনো কোর্সে ফ্রি</span>
+                                <span class="text-2xl font-black text-cyan-400">৳ ২৫০</span>
+                                <span class="text-xs line-through text-slate-400">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
@@ -509,7 +514,7 @@
                                 <i class="fa-solid fa-play"></i> ফ্রি ল্যাব চালান
                             </button>
                             <button onclick="openSimLabEnrollModal()" class="py-2 px-3 bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-black rounded-xl text-xs transition shadow-md whitespace-nowrap flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-bolt"></i> এনরোল (৳১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এনরোল (৳২৫০)
                             </button>
                         </div>
                         <button onclick="openAllLabsCatalogModal()" class="w-full py-1.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-cyan-200 text-xs font-bold transition text-center flex items-center justify-center gap-1.5">
@@ -977,13 +982,13 @@
                         <div>
                             <span class="text-xs text-slate-400 block">এককালীন লঞ্চ অফার ফি:</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span class="text-3xl font-black text-amber-400">৳ ১৯৯</span>
-                                <span class="text-sm line-through text-slate-400">৳ ৫৫০</span>
-                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৪% ছাড়</span>
+                                <span class="text-3xl font-black text-amber-400">৳ ২৫০</span>
+                                <span class="text-sm line-through text-slate-400">৳ ৭৫০</span>
+                                <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <button onclick="openEnrollModal()" id="btn-master-enroll-hub" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                            <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ২৫০)
                         </button>
                     </div>
                 </div>
@@ -1230,9 +1235,9 @@
                         <div>
                             <span class="text-xs text-slate-400 block font-semibold">এককালীন কোর্স ফি (কোনো মাসিক চার্জ নেই):</span>
                             <div class="flex items-baseline gap-2 mt-0.5">
-                                <span class="text-3xl font-black text-amber-400">৳ ১৯৯</span>
-                                <span class="text-sm line-through text-slate-400">৳ ৫৫০</span>
-                                <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">৬৪% ছাড়</span>
+                                <span class="text-3xl font-black text-amber-400">৳ ২৫০</span>
+                                <span class="text-sm line-through text-slate-400">৳ ৭৫০</span>
+                                <span class="text-xs bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold">৬৭% ছাড়</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
@@ -1240,7 +1245,7 @@
                                 <i class="fa-solid fa-layer-group"></i> ৯০টি পরীক্ষার ড্যাশবোর্ডে যান
                             </button>
                             <button onclick="openEnrollModal()" class="px-4 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition">
-                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                                <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ২৫০)
                             </button>
                         </div>
                     </div>
@@ -2218,7 +2223,7 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-black text-white">SSC Physics MCQ Master Course</h3>
-                    <p class="text-xs text-amber-400 font-semibold">লঞ্চ অফার ফি: মাত্র ১৯৯ টাকা (এককালীন)</p>
+                    <p class="text-xs text-amber-400 font-semibold">লঞ্চ অফার ফি: মাত্র <span class="line-through text-slate-400 mr-1">৭৫০</span> ২৫০ টাকা (এককালীন)</p>
                 </div>
             </div>
 
@@ -2234,7 +2239,7 @@
                     </button>
                 </div>
                 <ul class="list-disc list-inside space-y-1 text-[11px] text-slate-400 pt-1">
-                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>১৯৯ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
+                    <li>বিকাশ / নগদ / রকেট থেকে <strong>01896464903</strong> নম্বরে <strong>২৫০ টাকা</strong> পেমেন্ট বা সেন্ড মানি করুন।</li>
                     <li>পেমেন্ট সফল হলে প্রাপ্ত <strong>TrxID</strong> এবং <strong>যে নম্বর থেকে টাকা পাঠিয়েছেন</strong> তা নিচে জমা দিন।</li>
                     <li>ডিরেক্টর কর্তৃক ম্যানুয়ালি যাচাই সাপেক্ষে কোর্সটি অবিলম্বে সক্রিয় হবে।</li>
                 </ul>
@@ -2331,7 +2336,7 @@
                 </span>
                 <h3 class="text-xl sm:text-2xl font-black text-white">Class 8 Science MCQ Master Course</h3>
                 <p class="text-xs text-slate-300 leading-relaxed">
-                    ১ম থেকে ১৪শ অধ্যায়ের ১৪৭০টি স্পেশাল প্রশ্ন, ৭২টি ওএমআর পরীক্ষা ও আনলিমিটেড ট্রায়াল আনলক করুন মাত্র ৳ ১৯৯ টাকায়।
+                    ১ম থেকে ১৪শ অধ্যায়ের ১৪৭০টি স্পেশাল প্রশ্ন, ৭২টি ওএমআর পরীক্ষা ও আনলিমিটেড ট্রায়াল আনলক করুন মাত্র ৳ ২৫০ টাকায়।
                 </p>
             </div>
 
@@ -2347,7 +2352,7 @@
                 </div>
                 <div class="flex items-center justify-between border-t border-slate-700/60 pt-2">
                     <span class="text-slate-400">কোর্স ফি:</span>
-                    <span class="text-teal-400 font-black text-sm">৳ ১৯৯ (এককালীন)</span>
+                    <span class="text-teal-400 font-black text-sm"><span class="line-through text-slate-400 text-xs mr-1">৳ ৭৫০</span> ৳ ২৫০ (এককালীন)</span>
                 </div>
             </div>
 
@@ -2389,7 +2394,7 @@
                 </span>
                 <h3 class="text-xl sm:text-2xl font-black text-white">ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স (২৬+ ল্যাব)</h3>
                 <p class="text-xs text-slate-300 leading-relaxed">
-                    মেকানিক্স, আলো, বিদ্যুৎ, আধুনিক পদার্থবিজ্ঞান ও মহাবিশ্বের সকল হ্যান্ডস-অন ল্যাবরেটরি আনলক করুন মাত্র ৳ ১৯৯ টাকায়।
+                    মেকানিক্স, আলো, বিদ্যুৎ, আধুনিক পদার্থবিজ্ঞান ও মহাবিশ্বের সকল হ্যান্ডস-অন ল্যাবরেটরি আনলক করুন মাত্র ৳ ২৫০ টাকায়।
                 </p>
                 <div class="p-3 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-cyan-200 text-xs">
                     💡 <strong>টিপস:</strong> আপনি যদি ৮ম শ্রেণি বা এসএসসি-র কোনো কোর্স কিনেন, তবে এই কোর্সটি আলাদা কিনতে হবে না — স্বয়ংক্রিয়ভাবে আনলক হয়ে যাবে!
@@ -2408,7 +2413,7 @@
                 </div>
                 <div class="flex items-center justify-between border-t border-slate-700/60 pt-2">
                     <span class="text-slate-400">স্ট্যান্ডঅ্যালোন ফি:</span>
-                    <span class="text-cyan-400 font-black text-sm">৳ ১৯৯ (এককালীন লাইফটাইম)</span>
+                    <span class="text-cyan-400 font-black text-sm"><span class="line-through text-slate-400 text-xs mr-1">৳ ৭৫০</span> ৳ ২৫০ (এককালীন লাইফটাইম)</span>
                 </div>
             </div>
 

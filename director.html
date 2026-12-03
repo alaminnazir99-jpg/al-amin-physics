@@ -117,6 +117,10 @@
 
                 <!-- Right Action Buttons -->
                 <div class="flex items-center gap-2">
+                    <button onclick="(function(){const u=new URL(window.location.href);u.searchParams.set('v',Date.now());window.location.replace(u.toString());})()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer" title="অ্যাপ রিফ্রেশ করুন">
+                        <i class="fa-solid fa-arrows-rotate text-cyan-400"></i>
+                        <span class="hidden sm:inline">রিফ্রেশ</span>
+                    </button>
                     <button id="push-notif-btn" onclick="togglePushNotifications()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-bold border border-amber-500/30 transition shadow-xs cursor-pointer" title="পুশ নোটিফিকেশন অন/অনুমোদন">
                         <i class="fa-solid fa-bell text-amber-400"></i>
                         <span id="push-notif-btn-text">পুশ নোটিফিকেশন</span>
@@ -556,7 +560,7 @@
                     <div class="p-5 rounded-3xl bg-slate-900 border border-slate-800 space-y-1">
                         <span class="text-xs text-slate-400 font-bold block">মোট সংগৃহীত কোর্স ফি</span>
                         <div id="mcq-dir-stat-revenue" class="text-2xl sm:text-3xl font-black text-blue-400 font-mono">৳ ০</div>
-                        <p class="text-[10px] text-slate-500">১৯৯ টাকা এককালীন ফি ভিত্তিক</p>
+                        <p class="text-[10px] text-slate-500">২৫০ টাকা এককালীন ফি ভিত্তিক</p>
                     </div>
                 </div>
 
@@ -671,7 +675,7 @@
                     <div class="p-5 rounded-3xl bg-slate-900 border border-slate-800 space-y-1">
                         <span class="text-xs text-slate-400 font-bold block">মোট সংগৃহীত কোর্স ফি</span>
                         <div id="c8-mcq-dir-stat-revenue" class="text-2xl sm:text-3xl font-black text-blue-400 font-mono">৳ ০</div>
-                        <p class="text-[10px] text-slate-500">১৪৯ টাকা এককালীন ফি ভিত্তিক</p>
+                        <p class="text-[10px] text-slate-500">২৫০ টাকা এককালীন ফি ভিত্তিক</p>
                     </div>
                 </div>
 
@@ -1426,7 +1430,7 @@
 
             if (statEnrolled) statEnrolled.textContent = `${enrolled.length} জন`;
             if (statPending) statPending.textContent = `${pending.length}টি`;
-            if (statRevenue) statRevenue.textContent = `৳ ${(enrolled.length * 149).toLocaleString('bn-BD')}`;
+            if (statRevenue) statRevenue.textContent = `৳ ${(enrolled.length * 250).toLocaleString('bn-BD')}`;
             if (countTag) countTag.textContent = `${enrolled.length} জন শিক্ষার্থী`;
 
             const reqTbody = document.getElementById('c8-mcq-pending-requests-tbody');
@@ -1497,7 +1501,7 @@
 
     if (statEnrolled) statEnrolled.textContent = `${enrolled.length} জন`;
     if (statPending) statPending.textContent = `${pending.length}টি`;
-    if (statRevenue) statRevenue.textContent = `৳ ${(enrolled.length * 199).toLocaleString('bn-BD')}`;
+    if (statRevenue) statRevenue.textContent = `৳ ${(enrolled.length * 250).toLocaleString('bn-BD')}`;
     if (countTag) countTag.textContent = `${enrolled.length} জন শিক্ষার্থী`;
     if (smsTag) smsTag.textContent = `${smsLogs.length}টি মেসেজ প্রেরিত`;
 
@@ -1511,7 +1515,7 @@
                 <tr class="hover:bg-slate-800/40 transition">
                     <td class="p-4 font-mono font-bold text-white">${req.senderPhone}</td>
                     <td class="p-4 font-mono text-amber-400 font-bold">${req.transactionId}</td>
-                    <td class="p-4 font-bold text-emerald-400">৳ ${req.amount || 199}</td>
+                    <td class="p-4 font-bold text-emerald-400">৳ ${req.amount || 250}</td>
                     <td class="p-4 text-slate-400 text-[11px]">${new Date(req.submittedAt).toLocaleString('bn-BD')}</td>
                     <td class="p-4">
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">অপেক্ষমাণ</span>

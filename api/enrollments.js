@@ -200,7 +200,7 @@ module.exports = async function handler(req, res) {
                     studentPhone: normalizePhone(body.studentPhone || '') || senderPhone,
                     senderPhone,
                     transactionId,
-                    amount: Number(body.amount) || 199,
+                    amount: Number(body.amount) || 250,
                     submittedAt: body.submittedAt || new Date().toISOString(),
                     status: 'pending',
                     approvedBy: null,

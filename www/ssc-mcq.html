@@ -48,12 +48,16 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="(function(){const u=new URL(window.location.href);u.searchParams.set('v',Date.now());window.location.replace(u.toString());})()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition flex items-center gap-1" title="অ্যাপ রিফ্রেশ করুন">
+                    <i class="fa-solid fa-arrows-rotate text-cyan-400"></i>
+                    <span class="hidden sm:inline">রিফ্রেশ</span>
+                </button>
                 <span id="ssc-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     যাচাই চলছে...
                 </span>
                 <button onclick="openEnrollModal()" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs transition shadow-md">
-                    এনরোল (৳ ১৯৯)
+                    এনরোল (৳ ২৫০)
                 </button>
             </div>
         </div>
@@ -97,13 +101,13 @@
                     <div>
                         <span class="text-xs text-slate-400 block font-semibold">এককালীন অফার ফি (আজীবন মেয়াদ):</span>
                         <div class="flex items-baseline gap-2 mt-0.5">
-                            <span class="text-3xl font-black text-amber-400">৳ ১৯৯</span>
-                            <span class="text-sm line-through text-slate-400">৳ ৫৫০</span>
-                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৪% ছাড়</span>
+                            <span class="text-3xl font-black text-amber-400">৳ ২৫০</span>
+                            <span class="text-sm line-through text-slate-400">৳ ৭৫০</span>
+                            <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-bold">৬৭% ছাড়</span>
                         </div>
                     </div>
                     <button onclick="openEnrollModal()" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black rounded-xl text-xs transition shadow-lg flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ১৯৯)
+                        <i class="fa-solid fa-bolt"></i> এনরোল করুন (৳ ২৫০)
                     </button>
                 </div>
             </div>
@@ -251,17 +255,17 @@
             <div class="p-3 bg-slate-900 text-white rounded-2xl flex items-center justify-between">
                 <div>
                     <span class="text-[10px] text-slate-400 block font-semibold">এককালীন অফার ফি:</span>
-                    <span class="text-2xl font-black text-amber-400">৳ ১৯৯</span>
-                    <span class="text-xs line-through text-slate-400 ml-1.5">৳ ৫৫০</span>
+                    <span class="text-2xl font-black text-amber-400">৳ ২৫০</span>
+                    <span class="text-xs line-through text-slate-400 ml-1.5">৳ ৭৫০</span>
                 </div>
-                <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">৬৪% ছাড়</span>
+                <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2.5 py-1 rounded-full font-bold">৬৭% ছাড়</span>
             </div>
 
             <!-- Instructions -->
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1">
                 <span class="font-bold text-slate-800">বিকাশ / নগদ পার্সোনাল নম্বর:</span>
                 <div class="font-mono font-black text-slate-900 text-sm select-all">01896464903</div>
-                <p class="text-[10px] text-slate-500">১৯৯ টাকা সেন্ড মানি করে নিচের ফর্মে তথ্য জমা দিন।</p>
+                <p class="text-[10px] text-slate-500">২৫০ টাকা সেন্ড মানি করে নিচের ফর্মে তথ্য জমা দিন।</p>
             </div>
 
             <form onsubmit="handleEnrollSubmit(event)" class="space-y-3">
@@ -415,7 +419,7 @@
                                 </button>
                             ` : `
                                 <button onclick="openEnrollModal()" class="w-full py-2.5 px-4 bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-300 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow">
-                                    <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
+                                    <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ২৫০)</span>
                                 </button>
                             `}
                         </div>
