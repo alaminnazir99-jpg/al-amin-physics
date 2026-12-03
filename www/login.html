@@ -530,6 +530,8 @@
             if (cleanInput === '01796431795' && (enteredPassHash === MASTER_DIR_HASH || (customPassHash && enteredPassHash === customPassHash))) {
                 localStorage.setItem('is_director_logged_in', 'true');
                 sessionStorage.setItem('is_director_logged_in', 'true');
+                localStorage.setItem('alamin_director_auth_token', enteredPassHash);
+                sessionStorage.setItem('alamin_director_auth_token', enteredPassHash);
                 localStorage.setItem('alamin_director_session', JSON.stringify({
                     role: 'director',
                     name: 'আল আমিন স্যার',

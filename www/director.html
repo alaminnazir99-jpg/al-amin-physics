@@ -68,7 +68,7 @@
                         <i class="fa-solid fa-key absolute left-3.5 top-3.5 text-slate-500 text-sm"></i>
                         <input type="password" id="dir-login-pass" required placeholder="পাসওয়ার্ড লিখুন" class="w-full pl-10 pr-4 py-2.5 bg-slate-800/90 border border-slate-700 rounded-xl text-sm text-white font-mono focus:border-blue-500 outline-none transition">
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">ডিফল্ট পাসওয়ার্ড: <code class="text-blue-400">alamin#director2026</code> (পরে বদলাতে পারবেন)</p>
+                    <p class="text-[11px] text-slate-500 mt-1">সুরক্ষিত ডিরেক্টর অ্যাক্সেস পোর্টাল</p>
                 </div>
 
                 <div id="dir-login-error" class="hidden p-3 bg-red-950/70 border border-red-800/50 rounded-xl text-xs text-red-300 font-semibold flex items-center gap-2">
@@ -83,7 +83,7 @@
             </form>
 
             <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-                <a href="study.html?role=director" class="hover:text-blue-400 transition flex items-center gap-1">
+                <a href="study.html" class="hover:text-blue-400 transition flex items-center gap-1">
                     <i class="fa-solid fa-arrow-left"></i> মূল ওয়েবসাইট
                 </a>
                 <span>জলেশ্বরীতলা, বগুড়া</span>
@@ -902,6 +902,8 @@
             if (isAuthorized) {
                 sessionStorage.setItem('is_director_logged_in', 'true');
                 localStorage.setItem('is_director_logged_in', 'true');
+                sessionStorage.setItem('alamin_director_auth_token', enteredHash);
+                localStorage.setItem('alamin_director_auth_token', enteredHash);
                 localStorage.setItem('alamin_director_session', JSON.stringify({
                     role: 'director',
                     name: 'আল আমিন স্যার',
@@ -910,6 +912,9 @@
                 }));
                 errBox.classList.add('hidden');
                 checkDirectorSession();
+                if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncDirectorFromCloud === 'function') {
+                    window.DIRECTOR_NOTIFIER.syncDirectorFromCloud();
+                }
             } else {
                 errBox.classList.remove('hidden');
             }
@@ -919,10 +924,21 @@
             if (confirm('আপনি কি নিশ্চিত যে ডিরেক্টর সেশন থেকে লগআউট করতে চান?')) {
                 sessionStorage.removeItem('is_director_logged_in');
                 localStorage.removeItem('is_director_logged_in');
+                sessionStorage.removeItem('alamin_director_auth_token');
+                localStorage.removeItem('alamin_director_auth_token');
                 localStorage.removeItem('alamin_director_session');
                 checkDirectorSession();
             }
         }
+
+        window.handleDirectorCloudUnauthorized = function() {
+            sessionStorage.removeItem('is_director_logged_in');
+            localStorage.removeItem('is_director_logged_in');
+            sessionStorage.removeItem('alamin_director_auth_token');
+            localStorage.removeItem('alamin_director_auth_token');
+            localStorage.removeItem('alamin_director_session');
+            checkDirectorSession();
+        };
 
         function switchDirectorTab(tabName) {
             const tabs = ['mcq-course', 'c8-mcq-course', 'admins', 'students', 'finance', 'exams', 'sms', 'settings'];
@@ -1298,15 +1314,17 @@
         }
 
         /* ── Director Password Change ── */
-        function handleChangeDirectorPassword(e) {
+        async function handleChangeDirectorPassword(e) {
             e.preventDefault();
             const curr = document.getElementById('dir-curr-pass').value.trim();
             const n1 = document.getElementById('dir-new-pass').value.trim();
             const n2 = document.getElementById('dir-confirm-pass').value.trim();
             const alertBox = document.getElementById('dir-pass-change-alert');
-            const masterPass = getDirectorPassword();
+            const currHash = await sha256(curr);
+            const customPass = localStorage.getItem(SMS_STORAGE_KEYS.DIRECTOR_PASS);
+            const customHash = customPass ? await sha256(customPass) : null;
 
-            if (curr !== masterPass) {
+            if (currHash !== DIRECTOR_CREDENTIALS.masterHash && (!customHash || currHash !== customHash)) {
                 alertBox.className = "p-3 rounded-xl text-xs font-bold bg-red-950/80 text-red-300 border border-red-800";
                 alertBox.textContent = "বর্তমান পাসওয়ার্ড ভুল!";
                 alertBox.classList.remove('hidden');
@@ -1327,7 +1345,19 @@
                 return;
             }
 
+            const newHash = await sha256(n1);
+            try {
+                const token = sessionStorage.getItem('alamin_director_auth_token') || localStorage.getItem('alamin_director_auth_token') || currHash;
+                await fetch('/api/enrollments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Director-Auth': token },
+                    body: JSON.stringify({ action: 'update_director_hash', newHash })
+                });
+            } catch {}
+
             localStorage.setItem(SMS_STORAGE_KEYS.DIRECTOR_PASS, n1);
+            sessionStorage.setItem('alamin_director_auth_token', newHash);
+            localStorage.setItem('alamin_director_auth_token', newHash);
             alertBox.className = "p-3 rounded-xl text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-800";
             alertBox.textContent = "অভিনন্দন! আপনার ডিরেক্টর পাসওয়ার্ড সফলভাবে পরিবর্তিত হয়েছে।";
             alertBox.classList.remove('hidden');
@@ -1436,11 +1466,14 @@
             }
         }
 
-        function handleApproveC8McqReq(id) {
+        async function handleApproveC8McqReq(id) {
             if (!confirm('আপনি কি নিশ্চিত যে পেমেন্ট যাচাই করে এই শিক্ষার্থীর জন্য অষ্টম শ্রেণি বিজ্ঞান কোর্সটি সক্রিয় করতে চান?')) return;
-            const res = window.C8_MCQ_MASTER.approveEnrollment(id);
+            const res = window.DIRECTOR_NOTIFIER
+                ? await window.DIRECTOR_NOTIFIER.approveUnifiedEnrollment('c8_mcq', id)
+                : window.C8_MCQ_MASTER.approveEnrollment(id);
             alert(res.message);
             renderClass8DirectorDashboard();
+            if (typeof renderUnifiedPendingEnrollments === 'function') renderUnifiedPendingEnrollments();
         }
 
         function renderMcqDirectorDashboard() {
@@ -1542,19 +1575,25 @@
     }
 }
 
-function handleApproveMcqReq(id) {
+async function handleApproveMcqReq(id) {
     if (!confirm('আপনি কি নিশ্চিত যে পেমেন্ট যাচাই করে এই শিক্ষার্থীর জন্য কোর্সটি সক্রিয় করতে চান?')) return;
-    const res = window.MCQ_MASTER.approveEnrollment(id);
+    const res = window.DIRECTOR_NOTIFIER
+        ? await window.DIRECTOR_NOTIFIER.approveUnifiedEnrollment('ssc_mcq', id)
+        : window.MCQ_MASTER.approveEnrollment(id);
     alert(res.message);
     renderMcqDirectorDashboard();
+    if (typeof renderUnifiedPendingEnrollments === 'function') renderUnifiedPendingEnrollments();
 }
 
-function handleRejectMcqReq(id) {
+async function handleRejectMcqReq(id) {
     const reason = prompt('বাতিলের কারণ লিখুন (ঐচ্ছিক):', 'ট্রানজেকশন আইডি মেলেনি');
     if (reason === null) return;
-    const res = window.MCQ_MASTER.rejectEnrollment(id, reason);
+    const res = window.DIRECTOR_NOTIFIER
+        ? await window.DIRECTOR_NOTIFIER.rejectUnifiedEnrollment('ssc_mcq', id, reason)
+        : window.MCQ_MASTER.rejectEnrollment(id, reason);
     alert(res.message);
     renderMcqDirectorDashboard();
+    if (typeof renderUnifiedPendingEnrollments === 'function') renderUnifiedPendingEnrollments();
 }
 
 
@@ -1648,8 +1687,8 @@ function handleRejectMcqReq(id) {
                         <span class="font-bold text-emerald-400 font-mono text-sm">৳ ${req.amount}</span>
                     </td>
                     <td class="p-4 text-slate-400 text-[11px]">
-                        <div>${req.submittedAt ? new Date(req.submittedAt).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : '-'}</div>
-                        <div class="text-[10px] text-slate-500">${req.submittedAt ? new Date(req.submittedAt).toLocaleDateString('bn-BD') : '-'}</div>
+                        <div>${req.submittedAt && !isNaN(new Date(req.submittedAt).getTime()) ? new Date(req.submittedAt).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : (req.submittedAt || '-')}</div>
+                        <div class="text-[10px] text-slate-500">${req.submittedAt && !isNaN(new Date(req.submittedAt).getTime()) ? new Date(req.submittedAt).toLocaleDateString('bn-BD') : ''}</div>
                     </td>
                     <td class="p-4 text-right space-x-2 whitespace-nowrap">
                         <button onclick="handleUnifiedApprove('${req.courseType}', '${req.id}')" class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white rounded-xl font-black text-xs transition shadow-md shadow-emerald-600/20 active:scale-95 inline-flex items-center gap-1.5 cursor-pointer">
@@ -1664,9 +1703,9 @@ function handleRejectMcqReq(id) {
             `).join('');
         }
 
-        function handleUnifiedApprove(courseType, reqId) {
+        async function handleUnifiedApprove(courseType, reqId) {
             if (!confirm('আপনি কি নিশ্চিত যে পেমেন্ট ও TrxID যাচাই করেছেন এবং কোর্সটি শিক্ষার্থীকে সক্রিয় করতে চান?')) return;
-            const res = window.DIRECTOR_NOTIFIER.approveUnifiedEnrollment(courseType, reqId);
+            const res = await window.DIRECTOR_NOTIFIER.approveUnifiedEnrollment(courseType, reqId);
             if (res.success) {
                 window.DIRECTOR_NOTIFIER.playSuccessChime();
                 alert('✓ ' + (res.message || 'কোর্স সফলভাবে সক্রিয় করা হয়েছে!'));
@@ -1678,10 +1717,10 @@ function handleRejectMcqReq(id) {
             if (typeof renderClass8DirectorDashboard === 'function') renderClass8DirectorDashboard();
         }
 
-        function handleUnifiedReject(courseType, reqId) {
+        async function handleUnifiedReject(courseType, reqId) {
             const reason = prompt('বাতিলের কারণ লিখুন (ঐচ্ছিক):', 'ট্রানজেকশন আইডি মেলেনি / ফি পাওয়া যায়নি');
             if (reason === null) return;
-            const res = window.DIRECTOR_NOTIFIER.rejectUnifiedEnrollment(courseType, reqId, reason);
+            const res = await window.DIRECTOR_NOTIFIER.rejectUnifiedEnrollment(courseType, reqId, reason);
             alert(res.message || 'রিকোয়েস্ট বাতিল করা হয়েছে।');
             renderUnifiedPendingEnrollments();
             if (typeof renderMcqDirectorDashboard === 'function') renderMcqDirectorDashboard();
@@ -1725,10 +1764,14 @@ function handleRejectMcqReq(id) {
             }
         }
 
-        // Live Periodic Background Polling for Director Tab (every 5 seconds)
+        // Live Periodic Cloud + Local Background Polling for Director Tab (every 5 seconds)
         setInterval(() => {
             if (document.getElementById('director-dashboard') && !document.getElementById('director-dashboard').classList.contains('hidden')) {
-                renderUnifiedPendingEnrollments();
+                if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncDirectorFromCloud === 'function') {
+                    window.DIRECTOR_NOTIFIER.syncDirectorFromCloud();
+                } else {
+                    renderUnifiedPendingEnrollments();
+                }
             }
         }, 5000);
 

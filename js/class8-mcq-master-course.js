@@ -60,6 +60,18 @@
         } catch (e) {}
     }
 
+    function getSafeActiveStudent() {
+        if (typeof window.getActiveStudentSession === 'function') {
+            return window.getActiveStudentSession();
+        }
+        try {
+            const raw = localStorage.getItem('alamin_active_student_session');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function isStudentEnrolled(studentIdOrPhone) {
         if (window.isDirector || 
             localStorage.getItem('is_director_logged_in') === 'true' || 
@@ -67,18 +79,22 @@
             localStorage.getItem('alamin_director_session') !== null) {
             return true;
         }
-        if (!studentIdOrPhone) {
-            const active = (typeof window.getActiveStudentSession === 'function') 
-                ? window.getActiveStudentSession() 
-                : null;
-            if (active && (active.phone || active.id)) {
-                studentIdOrPhone = active.phone || active.id;
-            }
+        const active = getSafeActiveStudent();
+        const candidates = [];
+        if (studentIdOrPhone) candidates.push(String(studentIdOrPhone).trim().toLowerCase());
+        if (active) {
+            if (active.phone) candidates.push(String(active.phone).trim().toLowerCase());
+            if (active.id) candidates.push(String(active.id).trim().toLowerCase());
         }
-        if (!studentIdOrPhone) return false;
+        if (candidates.length === 0) return false;
 
         const enrolled = getStorage(C8_STORAGE_KEYS.ENROLLED_STUDENTS, []);
-        return enrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone);
+        return enrolled.some(s => {
+            const sPhone = String(s.phone || '').trim().toLowerCase();
+            const sStuPhone = String(s.studentPhone || '').trim().toLowerCase();
+            const sId = String(s.studentId || s.id || '').trim().toLowerCase();
+            return candidates.some(c => c && (sPhone === c || sStuPhone === c || sId === c));
+        });
     }
 
     function getChapterQuestionPool(chapNum) {
@@ -250,9 +266,7 @@
     }
 
     function submitEnrollmentRequest(senderPhone, transactionId) {
-        const student = (typeof window.getActiveStudentSession === 'function') 
-            ? window.getActiveStudentSession() 
-            : null;
+        const student = getSafeActiveStudent();
 
         if (!senderPhone || !transactionId) {
             return { success: false, message: 'অনুগ্রহ করে সেন্ডার নম্বর ও ট্রানজেকশন আইডি দিন।' };
@@ -268,26 +282,29 @@
             id: 'c8_req_' + Date.now(),
             studentId: student ? student.id : 'C8-GUEST-' + Math.floor(1000 + Math.random()*9000),
             studentName: student ? student.name : 'অষ্টম শ্রেণির শিক্ষার্থী',
-            studentPhone: student ? (student.phone || senderPhone) : senderPhone,
+            studentPhone: student ? (student.phone || senderPhone.trim()) : senderPhone.trim(),
             senderPhone: senderPhone.trim(),
             transactionId: transactionId.trim().toUpperCase(),
             amount: C8_MCQ_CONFIG.launchPrice,
             courseId: C8_MCQ_CONFIG.courseId,
             courseName: C8_MCQ_CONFIG.courseName,
             status: 'pending',
-            submittedAt: new Date().toLocaleString('bn-BD'),
+            submittedAt: new Date().toISOString(),
             timestamp: Date.now()
         };
 
         requests.unshift(newReq);
         setStorage(C8_STORAGE_KEYS.ENROLL_REQUESTS, requests);
 
-        // Real-Time Notification Broadcast to Director Panel & Push Alert
+        // Real-Time Notification Broadcast to Director Panel, Cloud DB & Push Alert
         if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.broadcastNewEnrollment === 'function') {
             window.DIRECTOR_NOTIFIER.broadcastNewEnrollment({
                 id: newReq.id,
                 courseTitle: '৮ম শ্রেণি বিজ্ঞান MCQ Course',
                 courseType: 'c8_mcq',
+                studentId: newReq.studentId,
+                studentName: newReq.studentName,
+                studentPhone: newReq.studentPhone,
                 senderPhone: newReq.senderPhone,
                 transactionId: newReq.transactionId,
                 amount: newReq.amount,

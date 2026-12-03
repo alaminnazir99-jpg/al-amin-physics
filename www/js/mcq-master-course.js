@@ -66,7 +66,19 @@
         } catch (e) {}
     }
 
-        // Check if current student is enrolled in MCQ Master Course
+    function getSafeActiveStudent() {
+        if (typeof window.getActiveStudentSession === 'function') {
+            return window.getActiveStudentSession();
+        }
+        try {
+            const raw = localStorage.getItem('alamin_active_student_session');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Check if current student is enrolled in MCQ Master Course
     function isStudentEnrolled(studentIdOrPhone) {
         // Director always has master access
         if (window.isDirector || 
@@ -75,19 +87,21 @@
             localStorage.getItem('alamin_director_session') !== null) {
             return true;
         }
-        if (!studentIdOrPhone) {
-            const active = (typeof window.getActiveStudentSession === 'function') 
-                ? window.getActiveStudentSession() 
-                : null;
-            if (!active) return false;
-            studentIdOrPhone = active.phone || active.id;
-        }
+        const active = getSafeActiveStudent();
         const enrolled = getStorage(STORAGE_KEYS.ENROLLED_STUDENTS, []);
-        const cleanTarget = String(studentIdOrPhone).trim().toLowerCase();
-        return enrolled.some(e => 
-            String(e.studentId || '').toLowerCase() === cleanTarget || 
-            String(e.phone || '').toLowerCase() === cleanTarget
-        );
+        const candidates = [];
+        if (studentIdOrPhone) candidates.push(String(studentIdOrPhone).trim().toLowerCase());
+        if (active) {
+            if (active.phone) candidates.push(String(active.phone).trim().toLowerCase());
+            if (active.id) candidates.push(String(active.id).trim().toLowerCase());
+        }
+        if (candidates.length === 0) return false;
+        return enrolled.some(e => {
+            const eId = String(e.studentId || '').trim().toLowerCase();
+            const ePhone = String(e.phone || '').trim().toLowerCase();
+            const eStuPhone = String(e.studentPhone || '').trim().toLowerCase();
+            return candidates.some(c => c && (eId === c || ePhone === c || eStuPhone === c));
+        });
     }
 
     // Extract all 105 questions of a chapter into a unified flat pool
@@ -318,9 +332,7 @@
 
     // Enrollment Management
     function submitEnrollmentRequest(senderPhone, transactionId) {
-        const student = (typeof window.getActiveStudentSession === 'function') 
-            ? window.getActiveStudentSession() 
-            : null;
+        const student = getSafeActiveStudent();
 
         if (!senderPhone || !transactionId) {
             return { success: false, message: 'অনুগ্রহ করে সেন্ডার নম্বর ও ট্রানজেকশন আইডি দিন।' };
@@ -336,11 +348,12 @@
             id: 'REQ_' + Date.now(),
             studentId: student ? student.id : 'GUEST_' + Date.now(),
             studentName: student ? student.name : 'অপেক্ষমাণ শিক্ষার্থী',
-            studentPhone: student ? student.phone : senderPhone,
+            studentPhone: student ? student.phone : senderPhone.trim(),
             senderPhone: senderPhone.trim(),
             transactionId: transactionId.trim().toUpperCase(),
             amount: MCQ_CONFIG.launchPrice,
             submittedAt: new Date().toISOString(),
+            timestamp: Date.now(),
             status: 'pending', // 'pending', 'approved', 'rejected'
             approvedBy: null,
             approvedAt: null
@@ -349,12 +362,15 @@
         requests.unshift(newReq);
         setStorage(STORAGE_KEYS.ENROLL_REQUESTS, requests);
 
-        // Real-Time Notification Broadcast to Director Panel & Push Alert
+        // Real-Time Notification Broadcast to Director Panel, Cloud DB & Push Alert
         if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.broadcastNewEnrollment === 'function') {
             window.DIRECTOR_NOTIFIER.broadcastNewEnrollment({
                 id: newReq.id,
                 courseTitle: 'SSC Physics MCQ Master Course',
                 courseType: 'ssc_mcq',
+                studentId: newReq.studentId,
+                studentName: newReq.studentName,
+                studentPhone: newReq.studentPhone,
                 senderPhone: newReq.senderPhone,
                 transactionId: newReq.transactionId,
                 amount: newReq.amount,
@@ -364,7 +380,7 @@
 
         return { 
             success: true, 
-            message: 'আপনার এনরোলমেন্ট তথ্য জমা হয়েছে। ডিরেক্টর যাচাইপূর্বক ২৪ ঘণ্টার মধ্যে কোর্স সক্রিয় করবেন।' 
+            message: 'আপনার এনরোলমেন্ট তথ্য জমা হয়েছে। ডিরেক্টর যাচাইপূর্বক শীঘ্রই কোর্স সক্রিয় করবেন।' 
         };
     }
 
@@ -406,7 +422,11 @@
     }
 
     function rejectEnrollment(requestId, reason = 'তথ্য মেলেনি') {
-        if (!window.isDirector && localStorage.getItem('alamin_director_session') !== 'active') {
+        const isAuth = window.isDirector || 
+                       localStorage.getItem('is_director_logged_in') === 'true' || 
+                       sessionStorage.getItem('is_director_logged_in') === 'true' || 
+                       Boolean(localStorage.getItem('alamin_director_session'));
+        if (!isAuth) {
             return { success: false, message: 'শুধুমাত্র ডিরেক্টর এই রিকোয়েস্ট বাতিল করতে পারবেন।' };
         }
         const requests = getStorage(STORAGE_KEYS.ENROLL_REQUESTS, []);

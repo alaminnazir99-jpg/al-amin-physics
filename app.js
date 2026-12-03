@@ -96,6 +96,14 @@ function hasFullSimulationAccess(level = currentLevel) {
         : (window.studentUser || null);
     const studentIdOrPhone = active ? (active.phone || active.id) : null;
 
+    // Check standalone Simulation Lab enrollment first
+    try {
+        const simEnrolled = JSON.parse(localStorage.getItem('alamin_sim_lab_enrolled_students') || '[]');
+        if (studentIdOrPhone && simEnrolled.some(s => s.phone === studentIdOrPhone || s.studentId === studentIdOrPhone || s.id === studentIdOrPhone)) {
+            return true;
+        }
+    } catch(e) {}
+
     if (level === 'class8') {
         return window.C8_MCQ_MASTER ? window.C8_MCQ_MASTER.isStudentEnrolled(studentIdOrPhone) : false;
     } else if (level === 'ssc') {
@@ -137,13 +145,20 @@ function handleSimLabEnrollSubmit(e) {
     const trx = document.getElementById('sim-enroll-trx')?.value.trim();
     if (!phone || !trx) return;
 
+    if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment === 'function') {
+        const res = window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment('sim_lab', phone, trx);
+        alert(res.message);
+        if (res.success) closeSimLabEnrollModal();
+        return;
+    }
+
     try {
         const requests = JSON.parse(localStorage.getItem('alamin_sim_lab_enroll_requests') || '[]');
         requests.unshift({
             id: 'SIM-' + Date.now(),
-            phone: phone,
-            trxId: trx,
-            createdAt: new Date().toLocaleString('bn-BD'),
+            senderPhone: phone,
+            transactionId: trx.toUpperCase(),
+            submittedAt: new Date().toISOString(),
             status: 'pending'
         });
         localStorage.setItem('alamin_sim_lab_enroll_requests', JSON.stringify(requests));
@@ -156,15 +171,9 @@ function handleSimLabEnrollSubmit(e) {
 }
 
 
-// Auto-detect Director role from URL or existing session
+// Detect active verified Director session (no URL auto-elevation for security)
 (function checkDirectorRole() {
     try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('role') === 'director' || params.get('director') === '1') {
-            localStorage.setItem('is_director_logged_in', 'true');
-            sessionStorage.setItem('is_director_logged_in', 'true');
-            window.isDirector = true;
-        }
         if (localStorage.getItem('is_director_logged_in') === 'true' || sessionStorage.getItem('is_director_logged_in') === 'true') {
             window.isDirector = true;
         }
@@ -2170,12 +2179,23 @@ function startChapterExamSet(setId) {
     }
 
     if (!targetSet || !targetSet.questions || !targetSet.questions.length) {
-        alert("এই সেটের প্রশ্ন প্রস্তুত হচ্ছে। খুব শীঘ্রই উন্মুক্ত করা হবে!");
-        return;
+        // Fallback: try first available set in chapter or built-in EXAM_BANK so user never gets stuck
+        if (chapData && chapData.sets && chapData.sets.length) {
+            targetSet = chapData.sets.find(s => s.questions && s.questions.length) || targetSet;
+        }
+        if (!targetSet || !targetSet.questions || !targetSet.questions.length) {
+            targetSet = {
+                id: setId || 'set1',
+                title: 'বোর্ড স্ট্যান্ডার্ড মডেল টেস্ট',
+                timeMinutes: 10,
+                isFree: true,
+                questions: EXAM_BANK
+            };
+        }
     }
 
     currentActiveExamSet = targetSet;
-    const isFreeExam = setId.endsWith('_set1') || (targetSet.isFree === true);
+    const isFreeExam = (setId === 'set1' || String(setId).endsWith('_set1') || targetSet.isFree === true);
     if (isFreeExam) {
         // ফ্রি পরীক্ষার জন্য প্রশ্ন অপরিবর্তিত (ফিক্সড) থাকবে
         currentActiveExamQuestions = [...targetSet.questions];
@@ -2400,7 +2420,7 @@ function submitExamAnswers() {
     // Trigger Quantum Cat Celebration or encouragement
     if (window.quantumCat) {
         if (percent >= 80) {
-            window.quantumCat.celebrate(অভিনন্দন! তুমি পরীক্ষায় % নম্বর পেয়ে অসাধারণ রেজাল্ট করেছো! 🌟🎉);
+            window.quantumCat.celebrate(`অভিনন্দন! তুমি পরীক্ষায় ${percent}% নম্বর পেয়ে অসাধারণ রেজাল্ট করেছো! 🌟🎉`);
         } else if (percent < 60) {
             window.quantumCat.showSpeech('মন খারাপের কিছু নেই! এই অধ্যায়ের লেকচার ও নোটস আরেকবার দেখে নিয়ে পুনরায় পরীক্ষা দাও, তুমি পারবে! 🐾', 8000);
         }
@@ -3834,6 +3854,116 @@ function renderLeaderboardData(filter) {
         </tr>
     `).join('');
 }
+
+let currentMasterFilter = 'all';
+
+function filterMasterExams(filterKey) {
+    currentMasterFilter = filterKey || 'all';
+    ['all', 'free', 'chapter', 'part3', 'part2', 'full_book'].forEach(k => {
+        const btn = document.getElementById('mf-btn-' + k);
+        if (!btn) return;
+        if (k === currentMasterFilter) {
+            btn.className = "px-3 py-1.5 rounded-xl font-bold transition bg-blue-600 text-white shadow-xs";
+        } else {
+            btn.className = "px-3 py-1.5 rounded-xl font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+    });
+    initMasterCourseHub();
+}
+window.filterMasterExams = filterMasterExams;
+
+function initMasterCourseHub() {
+    const grid = document.getElementById('mcq-master-exams-grid');
+    if (!grid) return;
+
+    const isClass8 = (currentLevel === 'class8');
+    const mod = isClass8 ? window.C8_MCQ_MASTER : window.MCQ_MASTER;
+    if (!mod) return;
+
+    const student = (typeof getActiveStudentSession === 'function') ? getActiveStudentSession() : null;
+    const isEnrolled = mod.isStudentEnrolled(student ? (student.phone || student.id) : null);
+
+    const statusBadge = document.getElementById('mcq-enrollment-status-badge');
+    if (statusBadge) {
+        if (isEnrolled) {
+            statusBadge.className = "px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold";
+            statusBadge.innerHTML = '<i class="fa-solid fa-circle-check mr-1"></i> এনরোল্ড (সকল টেস্ট আনলকড)';
+        } else {
+            statusBadge.className = "px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold";
+            statusBadge.innerHTML = '<i class="fa-solid fa-gift mr-1"></i> ফ্রি ট্রায়াল মোড (সেট ০১ উন্মুক্ত)';
+        }
+    }
+
+    const actionCard = document.getElementById('mcq-course-action-card');
+    if (actionCard && isEnrolled) {
+        actionCard.innerHTML = `
+            <div class="space-y-1">
+                <span class="text-xs text-emerald-400 font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i> কোর্স অ্যাক্টিভেশন সম্পন্ন
+                </span>
+                <p class="text-[11px] text-slate-300">আপনি সকল অধ্যায় ও চূড়ান্ত মডেল টেস্টে আনলিমিটেড অ্যাক্সেস পেয়েছেন।</p>
+            </div>
+            <div class="px-3 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 font-bold text-center">
+                Master Member Verified
+            </div>
+        `;
+    }
+
+    const allExams = mod.getAllExamDefinitions();
+    let filtered = allExams;
+    if (currentMasterFilter === 'free') {
+        filtered = allExams.filter(e => e.isFree);
+    } else if (currentMasterFilter === 'chapter') {
+        filtered = allExams.filter(e => e.type === 'chapter');
+    } else if (currentMasterFilter === 'part3') {
+        filtered = allExams.filter(e => e.type === 'part3' || e.type === 'part');
+    } else if (currentMasterFilter === 'part2') {
+        filtered = allExams.filter(e => e.type === 'part2');
+    } else if (currentMasterFilter === 'full_book') {
+        filtered = allExams.filter(e => e.type === 'full_book');
+    }
+
+    grid.innerHTML = filtered.map(exam => {
+        const canAccess = isEnrolled || exam.isFree;
+        const scoreKey = isClass8 ? ('c8_mcq_score_' + exam.id) : ('mcq_master_score_' + exam.id);
+        const savedScore = localStorage.getItem(scoreKey);
+        const startFn = isClass8 ? `startClass8MasterCourseExam('${exam.id}')` : `startMasterCourseExam('${exam.id}')`;
+        const enrollFn = isClass8 ? `openClass8EnrollModal()` : `openEnrollModal()`;
+
+        return `
+            <div class="p-5 rounded-3xl bg-slate-50 hover:bg-white border ${canAccess ? 'border-slate-200 hover:border-blue-400' : 'border-slate-200/80 opacity-90'} transition space-y-4 flex flex-col justify-between shadow-xs group">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${exam.isFree ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (isEnrolled ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200')}">
+                            ${exam.isFree ? '✓ ফ্রি ট্রায়াল' : (isEnrolled ? '✓ আনলকড' : '🔒 এনরোল প্রয়োজন')}
+                        </span>
+                        ${savedScore !== null ? `<span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">সেরা: ${savedScore}/${exam.fullMarks}</span>` : `<span class="text-[10px] text-slate-400 font-semibold">${exam.category}</span>`}
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-blue-700 transition leading-snug">${exam.title}</h4>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${exam.desc}</p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1 text-[11px] font-bold text-slate-600">
+                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200">${exam.qCount} প্রশ্ন</span>
+                        <span class="px-2 py-0.5 rounded bg-white border border-slate-200">${exam.timeMinutes} মিনিট</span>
+                    </div>
+                </div>
+                <div>
+                    ${canAccess ? `
+                        <button onclick="${startFn}" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-play text-[11px]"></i> <span>পরীক্ষা শুরু করুন</span>
+                        </button>
+                    ` : `
+                        <button onclick="${enrollFn}" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-amber-500 hover:text-slate-950 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-lock text-[11px]"></i> <span>আনলক করতে এনরোল করুন (৳ ১৯৯)</span>
+                        </button>
+                    `}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+window.initMasterCourseHub = initMasterCourseHub;
 
 function startMasterCourseExam(examId) {
     if (!window.MCQ_MASTER) return;

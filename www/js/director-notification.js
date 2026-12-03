@@ -1,8 +1,9 @@
 /**
- * Al-Amin Physics - Director Real-Time Notification & Live Enrollment Hub Engine
+ * Al-Amin Physics - Director Real-Time Notification & Cloud Enrollment Sync Engine
  * STRICT PRIVACY & ROLE PROTECTION:
  * - General students/visitors NEVER see Director notifications, alerts, or crown icons.
  * - Only the verified Director (Phone: 01796431795) receives push notifications and alerts.
+ * - Cross-device sync via Vercel Serverless API (/api/enrollments) + Vercel Blob Storage.
  */
 
 (function(window) {
@@ -10,7 +11,9 @@
 
     const CHANNEL_NAME = 'alamin_director_channel';
     const STORAGE_KEY_ALERT = 'alamin_last_enrollment_alert';
+    const SEEN_ALERT_IDS_KEY = 'alamin_seen_director_req_ids';
     const DIRECTOR_PHONE = '01796431795';
+    const PROD_API_URL = 'https://al-amin-physics.vercel.app/api/enrollments';
 
     let broadcastChannel = null;
     try {
@@ -19,15 +22,31 @@
         }
     } catch (e) {}
 
+    function getEnrollApiUrl() {
+        try {
+            if (window.Capacitor || window.location.protocol === 'file:') {
+                return PROD_API_URL;
+            }
+            return '/api/enrollments';
+        } catch (e) {
+            return PROD_API_URL;
+        }
+    }
+
+    function getDirectorAuthToken() {
+        return sessionStorage.getItem('alamin_director_auth_token') ||
+               localStorage.getItem('alamin_director_auth_token') ||
+               '';
+    }
+
     /**
      * Strict check: Is the active user on THIS device the Director?
      */
     function isCurrentDeviceDirector() {
-        const isLogged = localStorage.getItem('is_director_logged_in') === 'true' || 
+        const isLogged = localStorage.getItem('is_director_logged_in') === 'true' ||
                          sessionStorage.getItem('is_director_logged_in') === 'true';
         if (!isLogged) return false;
 
-        // Also check if current page is director.html
         if (window.location.pathname.endsWith('director.html')) {
             return true;
         }
@@ -35,9 +54,20 @@
         try {
             const sess = JSON.parse(localStorage.getItem('alamin_director_session') || '{}');
             return sess.phone === DIRECTOR_PHONE || sess.role === 'director';
-        } catch(e) {
+        } catch (e) {
             return false;
         }
+    }
+
+    function safeTimestampMs(req) {
+        if (!req) return 0;
+        if (typeof req.timestamp === 'number' && !isNaN(req.timestamp)) return req.timestamp;
+        const candidate = req.submittedAt || req.createdAt;
+        if (candidate) {
+            const ms = new Date(candidate).getTime();
+            if (!isNaN(ms)) return ms;
+        }
+        return 0;
     }
 
     /**
@@ -45,7 +75,7 @@
      * ONLY plays on Director's device
      */
     function playNotificationChime() {
-        if (!isCurrentDeviceDirector()) return; // Never play on student phone
+        if (!isCurrentDeviceDirector()) return;
 
         try {
             const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -57,7 +87,7 @@
             const osc1 = ctx.createOscillator();
             const gain1 = ctx.createGain();
             osc1.type = 'sine';
-            osc1.frequency.setValueAtTime(587.33, now); // D5
+            osc1.frequency.setValueAtTime(587.33, now);
             gain1.gain.setValueAtTime(0.25, now);
             gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
             osc1.connect(gain1);
@@ -68,7 +98,7 @@
             const osc2 = ctx.createOscillator();
             const gain2 = ctx.createGain();
             osc2.type = 'sine';
-            osc2.frequency.setValueAtTime(880.00, now + 0.12); // A5
+            osc2.frequency.setValueAtTime(880.00, now + 0.12);
             gain2.gain.setValueAtTime(0.3, now + 0.12);
             gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
             osc2.connect(gain2);
@@ -85,7 +115,7 @@
             const ctx = new AudioContext();
             if (ctx.state === 'suspended') ctx.resume();
 
-            const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+            const notes = [523.25, 659.25, 783.99];
             const now = ctx.currentTime;
             notes.forEach((freq, idx) => {
                 const osc = ctx.createOscillator();
@@ -115,7 +145,7 @@
     }
 
     function sendPushNotification(title, options) {
-        if (!isCurrentDeviceDirector()) return null; // STRICT: only for director
+        if (!isCurrentDeviceDirector()) return null;
         if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null;
 
         try {
@@ -139,7 +169,7 @@
     }
 
     function showInAppToast(payload) {
-        if (!isCurrentDeviceDirector()) return; // STRICT: only for director
+        if (!isCurrentDeviceDirector()) return;
 
         const existingToast = document.getElementById('alamin-director-floating-toast');
         if (existingToast) existingToast.remove();
@@ -161,8 +191,8 @@
                     </div>
                     <h5 class="text-xs font-black text-white mt-1">${payload.courseTitle}</h5>
                     <div class="mt-1 text-[11px] text-slate-300 space-y-0.5">
-                        <div>ফোন: <strong class="text-white font-mono">${payload.phone}</strong></div>
-                        <div>TrxID: <strong class="text-amber-300 font-mono">${payload.trxId}</strong> (৳ ${payload.amount})</div>
+                        <div>ফোন: <strong class="text-white font-mono">${payload.phone || payload.senderPhone}</strong></div>
+                        <div>TrxID: <strong class="text-amber-300 font-mono">${payload.trxId || payload.transactionId}</strong> (৳ ${payload.amount || 199})</div>
                     </div>
                     <div class="mt-2.5 flex items-center gap-2">
                         <a href="director.html" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs text-center transition flex items-center justify-center gap-1">
@@ -182,23 +212,63 @@
         }, 12000);
     }
 
+    async function syncEnrollmentToCloud(payload) {
+        try {
+            const resp = await fetch(getEnrollApiUrl(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'submit',
+                    id: payload.id,
+                    courseType: payload.courseType,
+                    courseTitle: payload.courseTitle,
+                    studentId: payload.studentId,
+                    studentName: payload.studentName,
+                    studentPhone: payload.studentPhone,
+                    senderPhone: payload.senderPhone || payload.phone,
+                    transactionId: payload.transactionId || payload.trxId,
+                    amount: payload.amount || 199,
+                    submittedAt: payload.submittedAt
+                })
+            });
+            if (!resp.ok) return { synced: false };
+            const json = await resp.json();
+            return { synced: true, ...json };
+        } catch (err) {
+            return { synced: false, error: err.message };
+        }
+    }
+
+    function getActiveStudentSessionSafe() {
+        try {
+            const raw = localStorage.getItem('alamin_active_student_session');
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     /**
-     * Broadcast New Enrollment
-     * Called when a student submits enrollment
+     * Broadcast New Enrollment (Cross-tab + Cloud + SMS + Director Alert)
      */
     function broadcastNewEnrollment(data) {
+        const student = getActiveStudentSessionSafe();
         const payload = {
             type: 'NEW_ENROLLMENT',
             courseTitle: data.courseTitle || 'MCQ Master Course',
             courseType: data.courseType || 'ssc_mcq',
+            studentId: data.studentId || (student ? student.id : ''),
+            studentName: data.studentName || (student ? student.name : 'শিক্ষার্থী'),
+            studentPhone: data.studentPhone || (student ? student.phone : (data.senderPhone || data.phone || '')),
             phone: data.senderPhone || data.phone || '',
+            senderPhone: data.senderPhone || data.phone || '',
             trxId: data.transactionId || data.trxId || '',
+            transactionId: data.transactionId || data.trxId || '',
             amount: data.amount || 199,
             submittedAt: data.submittedAt || new Date().toISOString(),
             id: data.id || ('REQ_' + Date.now())
         };
 
-        // 1. Cross-tab storage & broadcast channel
         try {
             localStorage.setItem(STORAGE_KEY_ALERT, JSON.stringify({
                 ...payload,
@@ -212,7 +282,10 @@
             } catch (e) {}
         }
 
-        // 2. Send SMS Alert to Director's real phone (01796431795) via BulkSMSBD
+        // Sync to Vercel Cloud DB so Director sees it on ANY device
+        syncEnrollmentToCloud(payload);
+
+        // Send SMS Alert to Director's real phone (01796431795) via BulkSMSBD
         if (typeof window.sendSmsNotification === 'function') {
             const smsText = `Al-Amin Physics: New enrollment! Course: ${payload.courseTitle.split(' ')[0]}, Phone: ${payload.phone}, TrxID: ${payload.trxId}, Fee: ${payload.amount}tk. Please approve.`;
             window.sendSmsNotification({
@@ -223,7 +296,7 @@
             }).catch(e => console.log('SMS notify error:', e));
         }
 
-        // 3. IF AND ONLY IF current device is director's device, trigger chime & push
+        // IF AND ONLY IF current device is director's device, trigger chime & push
         if (isCurrentDeviceDirector()) {
             playNotificationChime();
             sendPushNotification('🔔 নতুন কোর্স এনরোলমেন্ট রিকোয়েস্ট!', {
@@ -234,76 +307,437 @@
         }
     }
 
+    /**
+     * Unified enrollment submission helper usable on any page (index, study, sim, etc.)
+     */
+    function submitUnifiedEnrollment(courseType, senderPhone, transactionId) {
+        const cleanPhone = String(senderPhone || '').trim();
+        const cleanTrx = String(transactionId || '').trim().toUpperCase();
+        if (!cleanPhone || !cleanTrx) {
+            return { success: false, message: 'অনুগ্রহ করে সেন্ডার নম্বর ও ট্রানজেকশন আইডি দিন।' };
+        }
+
+        if (courseType === 'ssc_mcq' && window.MCQ_MASTER && typeof window.MCQ_MASTER.submitEnrollmentRequest === 'function') {
+            return window.MCQ_MASTER.submitEnrollmentRequest(cleanPhone, cleanTrx);
+        }
+        if (courseType === 'c8_mcq' && window.C8_MCQ_MASTER && typeof window.C8_MCQ_MASTER.submitEnrollmentRequest === 'function') {
+            return window.C8_MCQ_MASTER.submitEnrollmentRequest(cleanPhone, cleanTrx);
+        }
+
+        const keyMap = {
+            ssc_mcq: { key: 'alamin_mcq_enroll_requests', title: 'SSC Physics MCQ Master Course', prefix: 'REQ_' },
+            c8_mcq: { key: 'alamin_c8_mcq_enroll_requests', title: '৮ম শ্রেণি বিজ্ঞান MCQ Course', prefix: 'c8_req_' },
+            sim_lab: { key: 'alamin_sim_lab_enroll_requests', title: 'ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স', prefix: 'SIM_' }
+        };
+        const meta = keyMap[courseType] || keyMap.ssc_mcq;
+        const student = getActiveStudentSessionSafe();
+
+        let requests = [];
+        try {
+            requests = JSON.parse(localStorage.getItem(meta.key) || '[]');
+        } catch (e) {}
+
+        const dup = requests.find(r => String(r.transactionId || r.trxId || '').trim().toUpperCase() === cleanTrx);
+        if (dup) {
+            return { success: false, message: 'এই ট্রানজেকশন আইডিটি ইতোমধ্যে জমা দেওয়া হয়েছে।' };
+        }
+
+        const newReq = {
+            id: meta.prefix + Date.now(),
+            courseType,
+            courseTitle: meta.title,
+            studentId: student ? student.id : ('GUEST_' + Date.now()),
+            studentName: student ? student.name : 'অপেক্ষমাণ শিক্ষার্থী',
+            studentPhone: student ? (student.phone || cleanPhone) : cleanPhone,
+            senderPhone: cleanPhone,
+            transactionId: cleanTrx,
+            amount: 199,
+            submittedAt: new Date().toISOString(),
+            timestamp: Date.now(),
+            status: 'pending'
+        };
+
+        requests.unshift(newReq);
+        try {
+            localStorage.setItem(meta.key, JSON.stringify(requests));
+        } catch (e) {}
+
+        broadcastNewEnrollment(newReq);
+
+        return {
+            success: true,
+            request: newReq,
+            message: 'আপনার এনরোলমেন্ট তথ্য জমা হয়েছে! ডিরেক্টর যাচাইপূর্বক শীঘ্রই কোর্স সক্রিয় করবেন।'
+        };
+    }
+
     function getAllPendingEnrollments() {
         const results = [];
-        try {
-            const raw = localStorage.getItem('alamin_mcq_enroll_requests');
-            if (raw) {
+        const sources = [
+            {
+                key: 'alamin_mcq_enroll_requests',
+                courseType: 'ssc_mcq',
+                courseTitle: 'SSC Physics MCQ Master Course',
+                badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                badgeText: 'SSC Physics',
+                amount: 199
+            },
+            {
+                key: 'alamin_c8_mcq_enroll_requests',
+                courseType: 'c8_mcq',
+                courseTitle: '৮ম শ্রেণি বিজ্ঞান MCQ Course',
+                badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+                badgeText: 'Class 8 Science',
+                amount: 199
+            },
+            {
+                key: 'alamin_sim_lab_enroll_requests',
+                courseType: 'sim_lab',
+                courseTitle: 'ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স',
+                badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+                badgeText: 'Simulation Lab',
+                amount: 199
+            }
+        ];
+
+        sources.forEach(src => {
+            try {
+                const raw = localStorage.getItem(src.key);
+                if (!raw) return;
                 JSON.parse(raw).filter(r => r.status === 'pending').forEach(r => {
                     results.push({
                         ...r,
-                        courseType: 'ssc_mcq',
-                        courseTitle: 'SSC Physics MCQ Master Course',
-                        badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-                        badgeText: 'SSC Physics',
-                        amount: r.amount || 199
+                        senderPhone: r.senderPhone || r.phone || '',
+                        transactionId: r.transactionId || r.trxId || '',
+                        submittedAt: r.submittedAt || r.createdAt || new Date().toISOString(),
+                        courseType: src.courseType,
+                        courseTitle: r.courseTitle || src.courseTitle,
+                        badgeColor: src.badgeColor,
+                        badgeText: src.badgeText,
+                        amount: r.amount || src.amount
                     });
                 });
-            }
-        } catch (e) {}
+            } catch (e) {}
+        });
 
-        try {
-            const raw = localStorage.getItem('alamin_c8_mcq_enroll_requests');
-            if (raw) {
-                JSON.parse(raw).filter(r => r.status === 'pending').forEach(r => {
-                    results.push({
-                        ...r,
-                        courseType: 'c8_mcq',
-                        courseTitle: '৮ম শ্রেণি বিজ্ঞান MCQ Course',
-                        badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
-                        badgeText: 'Class 8 Science',
-                        amount: r.amount || 149
-                    });
-                });
-            }
-        } catch (e) {}
-
-        results.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+        results.sort((a, b) => safeTimestampMs(b) - safeTimestampMs(a));
         return results;
     }
 
-    function approveUnifiedEnrollment(courseType, requestId) {
+    function mergeRequestLists(localList, cloudList, targetCourseType) {
+        const byId = new Map();
+        (localList || []).forEach(item => {
+            if (item && item.id) byId.set(item.id, item);
+        });
+        (cloudList || []).filter(item => item && item.courseType === targetCourseType).forEach(cloudItem => {
+            const existing = byId.get(cloudItem.id);
+            if (!existing || cloudItem.status !== 'pending') {
+                byId.set(cloudItem.id, cloudItem);
+            }
+        });
+        return Array.from(byId.values()).sort((a, b) => safeTimestampMs(b) - safeTimestampMs(a));
+    }
+
+    function mergeEnrolledLists(localList, cloudList) {
+        const merged = [...(cloudList || [])];
+        (localList || []).forEach(localItem => {
+            const exists = merged.some(c =>
+                (localItem.id && c.id === localItem.id) ||
+                (localItem.phone && c.phone === localItem.phone) ||
+                (localItem.studentId && c.studentId === localItem.studentId)
+            );
+            if (!exists) merged.push(localItem);
+        });
+        return merged;
+    }
+
+    async function syncDirectorFromCloud() {
+        if (!isCurrentDeviceDirector()) return null;
+        const token = getDirectorAuthToken();
+        if (!token) return null;
+
+        try {
+            const resp = await fetch(`${getEnrollApiUrl()}?mode=director`, {
+                method: 'GET',
+                headers: { 'X-Director-Auth': token },
+                cache: 'no-store'
+            });
+
+            if (resp.status === 401) {
+                if (typeof window.handleDirectorCloudUnauthorized === 'function') {
+                    window.handleDirectorCloudUnauthorized();
+                }
+                return null;
+            }
+            if (!resp.ok) return null;
+
+            const data = await resp.json();
+            if (!data || !data.success) return null;
+
+            const cloudReqs = data.requests || [];
+            const cloudEnrolled = data.enrolled || {};
+
+            const keyCourseMap = [
+                { key: 'alamin_mcq_enroll_requests', type: 'ssc_mcq' },
+                { key: 'alamin_c8_mcq_enroll_requests', type: 'c8_mcq' },
+                { key: 'alamin_sim_lab_enroll_requests', type: 'sim_lab' }
+            ];
+            keyCourseMap.forEach(({ key, type }) => {
+                let localReqs = [];
+                try { localReqs = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+                const merged = mergeRequestLists(localReqs, cloudReqs, type);
+                try { localStorage.setItem(key, JSON.stringify(merged)); } catch {}
+            });
+
+            const enrollMap = [
+                { key: 'alamin_mcq_enrolled_students', type: 'ssc_mcq' },
+                { key: 'alamin_c8_mcq_enrolled_students', type: 'c8_mcq' },
+                { key: 'alamin_sim_lab_enrolled_students', type: 'sim_lab' }
+            ];
+            enrollMap.forEach(({ key, type }) => {
+                let localEnr = [];
+                try { localEnr = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+                const merged = mergeEnrolledLists(localEnr, cloudEnrolled[type] || []);
+                try { localStorage.setItem(key, JSON.stringify(merged)); } catch {}
+            });
+
+            const allPending = getAllPendingEnrollments();
+            let seenIds = [];
+            try {
+                seenIds = JSON.parse(sessionStorage.getItem(SEEN_ALERT_IDS_KEY) || '[]');
+            } catch {}
+            const seenSet = new Set(seenIds);
+
+            const newlyArrived = allPending.filter(r => !seenSet.has(r.id));
+            if (newlyArrived.length > 0) {
+                allPending.forEach(r => seenSet.add(r.id));
+                try {
+                    sessionStorage.setItem(SEEN_ALERT_IDS_KEY, JSON.stringify(Array.from(seenSet).slice(-300)));
+                } catch {}
+
+                const newest = newlyArrived[0];
+                playNotificationChime();
+                sendPushNotification('🔔 নতুন কোর্স এনরোলমেন্ট রিকোয়েস্ট!', {
+                    body: `কোর্স: ${newest.courseTitle}\nমোবাইল: ${newest.senderPhone}\nTrxID: ${newest.transactionId} (৳ ${newest.amount})`,
+                    url: 'director.html'
+                });
+                showInAppToast(newest);
+            }
+
+            if (typeof window.renderUnifiedPendingEnrollments === 'function') {
+                window.renderUnifiedPendingEnrollments();
+            }
+            if (typeof window.renderMcqDirectorDashboard === 'function') {
+                window.renderMcqDirectorDashboard();
+            }
+            if (typeof window.renderClass8DirectorDashboard === 'function') {
+                window.renderClass8DirectorDashboard();
+            }
+
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    async function syncStudentEnrollmentFromCloud() {
+        const student = getActiveStudentSessionSafe();
+        if (!student) return null;
+
+        try {
+            const qs = new URLSearchParams({
+                mode: 'student',
+                phone: student.phone || '',
+                studentId: student.id || ''
+            });
+            const resp = await fetch(`${getEnrollApiUrl()}?${qs.toString()}`, {
+                method: 'GET',
+                cache: 'no-store'
+            });
+            if (!resp.ok) return null;
+
+            const data = await resp.json();
+            if (!data || !data.success || !data.enrolled) return null;
+
+            const ensureLocalEnrolled = (storageKey, courseId) => {
+                let list = [];
+                try { list = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch {}
+                const exists = list.some(e =>
+                    (student.phone && e.phone === student.phone) ||
+                    (student.id && (e.studentId === student.id || e.id === student.id))
+                );
+                if (!exists) {
+                    list.unshift({
+                        id: 'CLOUD_' + Date.now(),
+                        studentId: student.id,
+                        name: student.name,
+                        phone: student.phone,
+                        courseId,
+                        approvedAt: new Date().toISOString()
+                    });
+                    try { localStorage.setItem(storageKey, JSON.stringify(list)); } catch {}
+                }
+            };
+
+            if (data.enrolled.ssc_mcq) {
+                ensureLocalEnrolled('alamin_mcq_enrolled_students', 'ssc-physics-mcq-master');
+            }
+            if (data.enrolled.c8_mcq) {
+                ensureLocalEnrolled('alamin_c8_mcq_enrolled_students', 'class8-science-mcq-master');
+            }
+            if (data.enrolled.sim_lab || data.enrolled.ssc_mcq || data.enrolled.c8_mcq) {
+                ensureLocalEnrolled('alamin_sim_lab_enrolled_students', 'sim-lab-course');
+                try { localStorage.setItem('alamin_pro_sim_unlocked', 'true'); } catch {}
+            }
+
+            if (typeof window.updateStatusUI === 'function') window.updateStatusUI();
+            if (typeof window.renderExams === 'function') window.renderExams();
+            if (typeof window.initMasterCourseHub === 'function') window.initMasterCourseHub();
+            if (typeof window.renderChapterExamSets === 'function') window.renderChapterExamSets();
+
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    async function postDirectorDecisionToCloud(action, courseType, requestId, reason, fallbackRequest) {
+        const token = getDirectorAuthToken();
+        if (!token) return null;
+
+        try {
+            const resp = await fetch(getEnrollApiUrl(), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Director-Auth': token
+                },
+                body: JSON.stringify({
+                    action,
+                    courseType,
+                    requestId,
+                    reason,
+                    fallbackRequest
+                })
+            });
+            if (!resp.ok) return null;
+            return await resp.json();
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function approveUnifiedEnrollment(courseType, requestId) {
+        let localRes = { success: false, message: 'রিকোয়েস্ট পাওয়া যায়নি।' };
+        let fallbackReq = null;
+
+        const keyMap = {
+            ssc_mcq: 'alamin_mcq_enroll_requests',
+            c8_mcq: 'alamin_c8_mcq_enroll_requests',
+            sim_lab: 'alamin_sim_lab_enroll_requests'
+        };
+        try {
+            const list = JSON.parse(localStorage.getItem(keyMap[courseType] || keyMap.ssc_mcq) || '[]');
+            fallbackReq = list.find(r => r.id === requestId) || null;
+        } catch {}
+
         if (courseType === 'c8_mcq') {
             if (window.C8_MCQ_MASTER && typeof window.C8_MCQ_MASTER.approveEnrollment === 'function') {
-                return window.C8_MCQ_MASTER.approveEnrollment(requestId);
+                localRes = window.C8_MCQ_MASTER.approveEnrollment(requestId);
             }
         } else if (courseType === 'ssc_mcq') {
             if (window.MCQ_MASTER && typeof window.MCQ_MASTER.approveEnrollment === 'function') {
-                return window.MCQ_MASTER.approveEnrollment(requestId);
+                localRes = window.MCQ_MASTER.approveEnrollment(requestId);
             }
+        } else if (courseType === 'sim_lab') {
+            try {
+                const reqs = JSON.parse(localStorage.getItem('alamin_sim_lab_enroll_requests') || '[]');
+                const enr = JSON.parse(localStorage.getItem('alamin_sim_lab_enrolled_students') || '[]');
+                const req = reqs.find(r => r.id === requestId);
+                if (req) {
+                    req.status = 'approved';
+                    req.approvedAt = new Date().toISOString();
+                    localStorage.setItem('alamin_sim_lab_enroll_requests', JSON.stringify(reqs));
+                    const phoneVal = req.senderPhone || req.phone || '';
+                    if (!enr.some(e => e.phone === phoneVal)) {
+                        enr.unshift({
+                            id: req.id,
+                            studentId: req.studentId || '',
+                            name: req.studentName || 'শিক্ষার্থী',
+                            phone: phoneVal,
+                            trxId: req.transactionId || req.trxId || '',
+                            courseId: 'sim-lab-course',
+                            approvedAt: req.approvedAt
+                        });
+                        localStorage.setItem('alamin_sim_lab_enrolled_students', JSON.stringify(enr));
+                    }
+                    localRes = { success: true, message: 'সিমুলেশন ল্যাব কোর্স সফলভাবে সক্রিয় করা হয়েছে।' };
+                }
+            } catch (e) {}
         }
-        return { success: false, message: 'মাস্টার মডিউল লোড হয়নি।' };
+
+        if (localRes.success && (courseType === 'ssc_mcq' || courseType === 'c8_mcq') && fallbackReq) {
+            try {
+                const enr = JSON.parse(localStorage.getItem('alamin_sim_lab_enrolled_students') || '[]');
+                const phoneVal = fallbackReq.senderPhone || fallbackReq.phone || '';
+                if (!enr.some(e => e.phone === phoneVal)) {
+                    enr.unshift({
+                        id: fallbackReq.id + '_sim',
+                        studentId: fallbackReq.studentId || '',
+                        name: fallbackReq.studentName || 'শিক্ষার্থী',
+                        phone: phoneVal,
+                        courseId: 'sim-lab-course',
+                        approvedAt: new Date().toISOString()
+                    });
+                    localStorage.setItem('alamin_sim_lab_enrolled_students', JSON.stringify(enr));
+                }
+            } catch {}
+        }
+
+        const cloudRes = await postDirectorDecisionToCloud('approve', courseType, requestId, null, fallbackReq);
+        if (cloudRes && cloudRes.success) {
+            return cloudRes;
+        }
+        return localRes;
     }
 
-    function rejectUnifiedEnrollment(courseType, requestId, reason) {
-        if (courseType === 'c8_mcq') {
+    async function rejectUnifiedEnrollment(courseType, requestId, reason) {
+        let localRes = { success: false, message: 'মডিউল পাওয়া যায়নি।' };
+        let fallbackReq = null;
+        const keyMap = {
+            ssc_mcq: 'alamin_mcq_enroll_requests',
+            c8_mcq: 'alamin_c8_mcq_enroll_requests',
+            sim_lab: 'alamin_sim_lab_enroll_requests'
+        };
+
+        try {
+            const list = JSON.parse(localStorage.getItem(keyMap[courseType] || keyMap.ssc_mcq) || '[]');
+            fallbackReq = list.find(r => r.id === requestId) || null;
+        } catch {}
+
+        if (courseType === 'c8_mcq' || courseType === 'sim_lab') {
             try {
-                const raw = localStorage.getItem('alamin_c8_mcq_enroll_requests') || '[]';
+                const raw = localStorage.getItem(keyMap[courseType]) || '[]';
                 const list = JSON.parse(raw);
                 const req = list.find(r => r.id === requestId);
                 if (req) {
                     req.status = 'rejected';
                     req.rejectionReason = reason;
-                    localStorage.setItem('alamin_c8_mcq_enroll_requests', JSON.stringify(list));
-                    return { success: true, message: 'রিকোয়েস্ট বাতিল করা হয়েছে।' };
+                    localStorage.setItem(keyMap[courseType], JSON.stringify(list));
+                    localRes = { success: true, message: 'রিকোয়েস্ট বাতিল করা হয়েছে।' };
                 }
             } catch (e) {}
         } else if (courseType === 'ssc_mcq') {
             if (window.MCQ_MASTER && typeof window.MCQ_MASTER.rejectEnrollment === 'function') {
-                return window.MCQ_MASTER.rejectEnrollment(requestId, reason);
+                localRes = window.MCQ_MASTER.rejectEnrollment(requestId, reason);
             }
         }
-        return { success: false, message: 'মডিউল পাওয়া যায়নি।' };
+
+        const cloudRes = await postDirectorDecisionToCloud('reject', courseType, requestId, reason, fallbackReq);
+        if (cloudRes && cloudRes.success) {
+            return cloudRes;
+        }
+        return localRes;
     }
 
     window.DIRECTOR_NOTIFIER = {
@@ -313,6 +747,10 @@
         requestNotificationPermission,
         sendPushNotification,
         broadcastNewEnrollment,
+        submitUnifiedEnrollment,
+        syncEnrollmentToCloud,
+        syncDirectorFromCloud,
+        syncStudentEnrollmentFromCloud,
         getAllPendingEnrollments,
         approveUnifiedEnrollment,
         rejectUnifiedEnrollment,
@@ -341,6 +779,14 @@
                     window.renderUnifiedPendingEnrollments();
                 }
             } catch (err) {}
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (isCurrentDeviceDirector()) {
+            syncDirectorFromCloud();
+        } else {
+            syncStudentEnrollmentFromCloud();
         }
     });
 

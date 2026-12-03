@@ -1,22 +1,23 @@
 /**
- * Quantum Cat (প্রফেসর কোয়ান্টাম ক্যাট) — Interactive Scientist Cat Companion
+ * Quantum Cat (প্রফেসর কোয়ান্টাম ক্যাট) — Kawaii Movable Scientist Cat Companion
  * Al amin Physics Platform
  * Features:
- * - Dynamic SVG vector animation (blinking, ear twitch, tail swish, glasses adjust)
- * - Proactive LMS Assistant (course completion, exam review reminders, suggestions)
- * - Celebration Star Shower when scoring well or finishing tests
- * - Interactive sound effects via Web Audio API (zero external assets)
- * - Settings popover to toggle suggestions, sound, and sleep mode
+ * - Freely movable / draggable via mouse & touch (saved in localStorage, never overlaps WhatsApp button)
+ * - Ultra-cute kawaii Scientist Cat SVG with rosy cheeks, sparkling eyes, lab coat, bow-tie, spectacles & bubbling flask
+ * - Dynamic vector animations (blinking, ear twitch, tail swish, gentle float, eye-tracking)
+ * - Smart LMS Assistant (progress reminders, exam suggestions, celebration star shower)
+ * - Web Audio API purr, pop & celebration fanfare (zero external assets)
+ * - Settings popover to toggle tips, sound, sleep mode, or reset position
  */
 
 (function() {
     'use strict';
 
-    // Prevent duplicate injection
     if (document.getElementById('quantum-cat-root')) return;
 
-    // Default Preferences
     const STORAGE_KEY = 'quantum_cat_settings';
+    const POS_KEY = 'quantum_cat_position';
+
     let settings = {
         suggestionsEnabled: true,
         soundEnabled: true,
@@ -34,7 +35,7 @@
         } catch {}
     }
 
-    // Audio Synthesizer via Web Audio API (Purr, Meow, Victory Fanfare)
+    // Audio Synthesizer via Web Audio API
     let audioCtx = null;
     function getAudioContext() {
         if (!audioCtx) {
@@ -55,28 +56,26 @@
             const now = ctx.currentTime;
 
             if (type === 'purr') {
-                // Soft dual frequency purr
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(450, now);
-                osc.frequency.exponentialRampToValueAtTime(750, now + 0.12);
-                osc.frequency.exponentialRampToValueAtTime(520, now + 0.25);
-                gain.gain.setValueAtTime(0.08, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(840, now + 0.1);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.22);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.26);
+                osc.stop(now + 0.25);
             } else if (type === 'celebrate') {
-                // Happy bright victory chime notes (C5, E5, G5, C6)
                 const notes = [523.25, 659.25, 783.99, 1046.50];
                 notes.forEach((freq, idx) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-                    gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0.11, now + idx * 0.08);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
                     osc.connect(gain);
                     gain.connect(ctx.destination);
@@ -87,21 +86,18 @@
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(800, now);
-                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
-                gain.gain.setValueAtTime(0.07, now);
+                osc.frequency.setValueAtTime(820, now);
+                osc.frequency.exponentialRampToValueAtTime(1250, now + 0.08);
+                gain.gain.setValueAtTime(0.06, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start(now);
                 osc.stop(now + 0.1);
             }
-        } catch (e) {
-            console.warn('Audio play error:', e);
-        }
+        } catch (e) {}
     }
 
-    // Smart Suggestion Logic based on User Learning Context
     function getContextualSuggestions() {
         const studentRaw = localStorage.getItem('alamin_active_student_session');
         let student = null;
@@ -111,77 +107,81 @@
 
         if (!student) {
             suggestions.push("হ্যালো সায়েন্টিস্ট! ক্লাসরুমে প্রবেশ করতে উপরের 'লগইন' বাটনে ক্লিক করো। 🚀");
+            suggestions.push("আমাকে হাত দিয়ে টেনে স্ক্রিনের যেকোনো জায়গায় বসাতে পারো! 🐾");
             suggestions.push("বিজ্ঞানকে মুখস্থ নয়, ফিল করতে আল আমিন স্যারের ক্লাসে যুক্ত হও! 💡");
             suggestions.push("সৌরজগত ও কসমিক ফিজিক্সের চমৎকার সিমুলেশনগুলো এক্সপ্লোর করে দেখো! 🪐");
         } else {
             suggestions.push(`স্বাগতম ${student.name}! আজ কি পদার্থবিজ্ঞানের নতুন কোনো টপিক রিভিশন দিয়েছো? 📚`);
-            
-            // Check chapter exams
-            let examResults = {};
-            try {
-                const rawExam = localStorage.getItem('alamin_student_exam_history') || localStorage.getItem('alamin_chapter_exam_progress');
-                if (rawExam) examResults = JSON.parse(rawExam);
-            } catch {}
-
             suggestions.push("তোমার কোর্সের ফ্রি ট্রায়াল পরীক্ষাগুলো কিন্তু একদম উন্মুক্ত! ঝটপট দিয়ে নিজেকে যাচাই করো। ✨");
             suggestions.push("যে অধ্যায়ে দুর্বলতা আছে, তার কনসেপ্ট ক্লাস ও নোটস আবার দেখে নাও। 🎯");
-            suggestions.push("মনে রেখো: নিউটনের ২য় সূত্র $F = ma$ থেকেই বল ও ত্বরণের আসল সম্পর্ক শুরু! ⚛️");
-            suggestions.push("কোনো প্রশ্নে আটকে গেলে স্যারের ক্লাস লেকচার ও ডাউট সলভিং সাহায্য করবে! 🌟");
+            suggestions.push("মনে রেখো: নিউটনের ২য় সূত্র F = ma থেকেই বল ও ত্বরণের আসল সম্পর্ক শুরু! ⚛️");
+            suggestions.push("আমাকে ড্র্যাগ করে স্ক্রিনের যেকোনো প্রান্তে সরিয়ে নিতে পারো! 🐾");
         }
 
-        // General physics curiosity tips
-        suggestions.push("জানতে কি? আইনস্টাইনের $E = mc^2$ সূত্রে বলা হয়েছে সামান্য ভরকেও বিপুল শক্তিতে রূপান্তর সম্ভব! ⚡");
+        suggestions.push("জানতে কি? আইনস্টাইনের E = mc² সূত্রে বলা হয়েছে সামান্য ভরকেও বিপুল শক্তিতে রূপান্তর সম্ভব! ⚡");
         suggestions.push("মহাকর্ষ সূত্রের কারণে আমাদের চাঁদ কিন্তু পৃথিবীকে কেন্দ্র করে নিখুঁত কক্ষপথে ঘুরছে! 🌕");
 
         return suggestions;
     }
 
-    // Create Container Elements
+    // Create Root Element (Default placed cleanly ABOVE WhatsApp button at bottom: 96px, right: 16px)
     const root = document.createElement('div');
     root.id = 'quantum-cat-root';
-    root.className = 'fixed bottom-4 right-4 z-50 flex flex-col items-end select-none pointer-events-auto font-sans';
-    root.style.transformOrigin = 'bottom right';
+    root.className = 'fixed z-50 flex flex-col items-end select-none pointer-events-auto font-sans';
+    root.style.right = '16px';
+    root.style.bottom = '96px';
 
-    // HTML / SVG Template
     root.innerHTML = `
         <style>
             #quantum-cat-container {
+                touch-action: none;
+                cursor: grab;
                 transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+                animation: catGentleFloat 3.6s ease-in-out infinite;
             }
-            #quantum-cat-container:hover {
-                transform: scale(1.05);
+            #quantum-cat-container.is-dragging {
+                cursor: grabbing !important;
+                animation: none !important;
+                transform: scale(1.1) rotate(-3deg);
+            }
+            #quantum-cat-container:not(.is-dragging):hover {
+                transform: scale(1.07) translateY(-2px);
             }
             .cat-ear-left, .cat-ear-right {
                 transform-origin: bottom center;
-                transition: transform 0.3s ease;
+                transition: transform 0.25s ease;
             }
             .cat-tail {
-                transform-origin: 30px 85px;
-                animation: catTailWiggle 3.5s infinite ease-in-out;
+                transform-origin: 26px 84px;
+                animation: catTailWiggle 2.8s infinite ease-in-out;
             }
             .cat-pupil {
-                transition: transform 0.15s ease, opacity 0.1s ease;
+                transition: transform 0.12s ease, opacity 0.1s ease;
             }
             .cat-beaker-bubbles {
-                animation: catBubbleRise 1.8s infinite linear;
+                animation: catBubbleRise 1.6s infinite linear;
+            }
+            @keyframes catGentleFloat {
+                0%, 100% { transform: translateY(0px); }
+                50% { transform: translateY(-4px); }
             }
             @keyframes catTailWiggle {
                 0%, 100% { transform: rotate(0deg); }
-                30% { transform: rotate(18deg); }
-                70% { transform: rotate(-12deg); }
+                25% { transform: rotate(16deg); }
+                75% { transform: rotate(-14deg); }
             }
             @keyframes catBubbleRise {
                 0% { transform: translateY(0); opacity: 0; }
-                50% { opacity: 0.9; }
-                100% { transform: translateY(-16px); opacity: 0; }
+                50% { opacity: 0.95; }
+                100% { transform: translateY(-14px); opacity: 0; }
             }
             @keyframes catStarPop {
                 0% { transform: scale(0) rotate(0deg); opacity: 1; }
-                50% { transform: scale(1.3) rotate(90deg); opacity: 0.9; }
-                100% { transform: scale(0) translateY(-60px) rotate(180deg); opacity: 0; }
+                50% { transform: scale(1.35) rotate(90deg); opacity: 0.95; }
+                100% { transform: scale(0) translateY(-65px) rotate(180deg); opacity: 0; }
             }
             @keyframes speechFadeIn {
-                from { opacity: 0; transform: translateY(8px) scale(0.95); }
+                from { opacity: 0; transform: translateY(8px) scale(0.94); }
                 to { opacity: 1; transform: translateY(0) scale(1); }
             }
             .speech-bubble-enter {
@@ -190,29 +190,28 @@
             .celebration-star {
                 position: absolute;
                 pointer-events: none;
-                animation: catStarPop 1.2s forwards ease-out;
+                animation: catStarPop 1.25s forwards ease-out;
             }
         </style>
 
         <!-- Speech / Suggestion Bubble -->
-        <div id="quantum-cat-bubble" class="hidden speech-bubble-enter mb-2 max-w-[240px] sm:max-w-[270px] bg-slate-900/95 text-slate-100 text-xs p-3.5 rounded-2xl rounded-br-xs border border-blue-500/40 shadow-2xl backdrop-blur-md relative">
-            <button id="cat-bubble-close" class="absolute -top-1.5 -left-1.5 w-5 h-5 bg-slate-800 text-slate-400 hover:text-white rounded-full flex items-center justify-center text-[10px] border border-slate-700 shadow-sm" title="বন্ধ করুন">✕</button>
+        <div id="quantum-cat-bubble" class="hidden speech-bubble-enter mb-2 max-w-[235px] sm:max-w-[265px] bg-slate-900/95 text-slate-100 text-xs p-3.5 rounded-2xl border border-cyan-400/45 shadow-2xl backdrop-blur-md relative">
+            <button id="cat-bubble-close" class="absolute -top-2 -right-2 w-5 h-5 bg-slate-800 text-slate-300 hover:text-white rounded-full flex items-center justify-center text-[10px] border border-slate-600 shadow-sm cursor-pointer" title="বন্ধ করুন">✕</button>
             <div class="flex items-start gap-2">
-                <span class="text-amber-400 text-sm">💡</span>
+                <span class="text-amber-400 text-sm shrink-0">💡</span>
                 <p id="quantum-cat-message" class="leading-relaxed font-medium">...</p>
             </div>
-            <div class="absolute right-6 -bottom-2 w-3.5 h-3.5 bg-slate-900 border-r border-b border-blue-500/40 transform rotate-45"></div>
         </div>
 
         <!-- Settings Popover -->
-        <div id="quantum-cat-settings-popover" class="hidden mb-2 p-3 bg-slate-900/95 border border-slate-700 rounded-2xl shadow-2xl backdrop-blur-md w-56 text-xs text-slate-200">
-            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 font-bold text-amber-400">
+        <div id="quantum-cat-settings-popover" class="hidden mb-2 p-3.5 bg-slate-900/95 border border-slate-700 rounded-2xl shadow-2xl backdrop-blur-md w-60 text-xs text-slate-200">
+            <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-800 font-bold text-amber-400">
                 <span class="flex items-center gap-1.5">
-                    <i class="fa-solid fa-flask"></i> প্রফেসর ক্যাট সেটিংস
+                    <i class="fa-solid fa-cat"></i> প্রফেসর ক্যাট সেটিংস
                 </span>
-                <button id="cat-settings-close" class="text-slate-400 hover:text-white">✕</button>
+                <button id="cat-settings-close" class="text-slate-400 hover:text-white cursor-pointer">✕</button>
             </div>
-            <div class="space-y-2">
+            <div class="space-y-2.5">
                 <label class="flex items-center justify-between cursor-pointer">
                     <span>পরামর্শ ও টিপস</span>
                     <input type="checkbox" id="cat-toggle-tips" class="accent-emerald-500 cursor-pointer" ${settings.suggestionsEnabled ? 'checked' : ''}>
@@ -225,117 +224,159 @@
                     <span>স্লিপ / বিশ্রাম মোড</span>
                     <input type="checkbox" id="cat-toggle-sleep" class="accent-emerald-500 cursor-pointer" ${settings.isSleeping ? 'checked' : ''}>
                 </label>
+                <button type="button" id="cat-reset-pos-btn" class="w-full mt-1 py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-[11px] border border-slate-700 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-arrows-to-dot"></i> পজিশন রিসেট করুন
+                </button>
             </div>
         </div>
 
         <!-- Celebration Stars FX Layer -->
         <div id="quantum-cat-stars-fx" class="relative w-0 h-0 pointer-events-none"></div>
 
-        <!-- Cat Button / Body Container -->
-        <div class="relative flex items-center gap-1.5">
-            <!-- Settings Mini Gear -->
-            <button id="cat-gear-btn" class="w-7 h-7 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-700/80 shadow-md flex items-center justify-center text-xs transition cursor-pointer" title="প্রফেসর ক্যাট সেটিংস">
+        <!-- Cat Avatar Row -->
+        <div class="relative flex items-end gap-1">
+            <!-- Settings Gear Button -->
+            <button id="cat-gear-btn" class="w-6 h-6 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-amber-400 border border-slate-700 shadow-lg flex items-center justify-center text-[11px] transition cursor-pointer mb-1" title="প্রফেসর ক্যাট সেটিংস">
                 <i class="fa-solid fa-gear"></i>
             </button>
 
-            <!-- Interactive Scientist Cat SVG Character -->
-            <div id="quantum-cat-container" class="cursor-pointer relative group" title="প্রফেসর কোয়ান্টাম ক্যাট (ক্লিক করো!)">
-                <div class="relative w-20 h-20 sm:w-22 sm:h-22 filter drop-shadow-[0_8px_16px_rgba(37,99,235,0.35)]">
-                    <svg viewBox="0 0 100 100" class="w-full h-full">
-                        <!-- Tail -->
+            <!-- Draggable Kawaii Scientist Cat SVG -->
+            <div id="quantum-cat-container" class="relative group" title="প্রফেসর কোয়ান্টাম ক্যাট (ক্লিক করো বা টেনে সরাও!)">
+                <!-- Soft Cosmic Halo Glow -->
+                <div class="absolute inset-1 rounded-full bg-gradient-to-tr from-blue-500/25 via-cyan-400/20 to-amber-300/20 blur-md group-hover:blur-lg transition pointer-events-none"></div>
+
+                <div class="relative w-20 h-20 sm:w-[88px] sm:h-[88px] filter drop-shadow-[0_8px_18px_rgba(37,99,235,0.42)]">
+                    <svg viewBox="0 0 120 120" class="w-full h-full overflow-visible">
+                        <defs>
+                            <linearGradient id="catFurGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#93c5fd" />
+                                <stop offset="55%" stop-color="#60a5fa" />
+                                <stop offset="100%" stop-color="#3b82f6" />
+                            </linearGradient>
+                            <linearGradient id="catEarDark" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#2563eb" />
+                            </linearGradient>
+                            <linearGradient id="catFlaskGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#22d3ee" />
+                                <stop offset="100%" stop-color="#10b981" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Fluffy Animated Tail -->
                         <g class="cat-tail">
-                            <path d="M 28 85 Q 12 75 14 62 Q 16 54 22 60 Q 20 70 30 80 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5" />
+                            <path d="M 30 96 Q 8 84 12 65 Q 15 56 23 63 Q 21 76 34 89 Z" fill="url(#catFurGrad)" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" />
+                            <circle cx="15" cy="61" r="4" fill="#eff6ff" opacity="0.85" />
                         </g>
 
-                        <!-- White Scientist Lab Coat Body -->
-                        <ellipse cx="50" cy="82" rx="26" ry="17" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
-                        <!-- Lab Coat Lapels and Tie -->
-                        <path d="M 44 68 L 47 85 L 50 78 L 53 85 L 56 68 Z" fill="#0284c7" />
-                        <!-- Lab Pocket with Mini Pen & Formula E=mc² -->
-                        <rect x="58" y="74" width="10" height="7" rx="1.5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.8" />
-                        <line x1="61" y1="72" x2="61" y2="76" stroke="#ef4444" stroke-width="1.2" />
+                        <!-- Crisp White Lab Coat Body -->
+                        <path d="M 32 76 Q 30 105 34 110 L 86 110 Q 90 105 88 76 Q 76 68 60 68 Q 44 68 32 76 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+                        <!-- Inner Shirt & Cute Blue Bow Tie -->
+                        <path d="M 51 70 L 60 92 L 69 70 Z" fill="#e0f2fe" />
+                        <path d="M 48 69 L 54 88 L 60 76 L 66 88 L 72 69" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linejoin="round" />
+                        <!-- Cute Bow-tie -->
+                        <polygon points="60,74 51,70 51,78" fill="#f43f5e" />
+                        <polygon points="60,74 69,70 69,78" fill="#f43f5e" />
+                        <circle cx="60" cy="74" r="2.6" fill="#fbbf24" />
+                        <!-- Lab Coat Pocket + Pen + Atom Badge -->
+                        <rect x="68" y="83" width="12" height="10" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.1" />
+                        <line x1="72" y1="80" x2="72" y2="85" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" />
+                        <line x1="76" y1="81" x2="76" y2="85" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" />
+                        <circle cx="43" cy="87" r="4.5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1" />
+                        <text x="43" y="89.5" text-anchor="middle" font-size="6.5" fill="#1d4ed8">⚛</text>
 
                         <!-- Cute Paws -->
-                        <ellipse cx="34" cy="92" rx="7" ry="5" fill="#60a5fa" stroke="#2563eb" stroke-width="1.2" />
-                        <ellipse cx="66" cy="92" rx="7" ry="5" fill="#60a5fa" stroke="#2563eb" stroke-width="1.2" />
+                        <ellipse cx="40" cy="109" rx="8.5" ry="5.5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+                        <ellipse cx="80" cy="109" rx="8.5" ry="5.5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
 
-                        <!-- Cat Head -->
-                        <ellipse cx="50" cy="46" rx="28" ry="24" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2" />
-                        
-                        <!-- Left Ear with Pink Inner Ear -->
+                        <!-- Rounded Cute Ears -->
                         <g id="cat-ear-l" class="cat-ear-left">
-                            <polygon points="26,30 20,8 40,24" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.8" />
-                            <polygon points="27,27 23,13 36,24" fill="#f472b6" />
+                            <path d="M 28 38 Q 20 12 36 16 Q 46 22 48 30 Z" fill="url(#catEarDark)" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M 31 35 Q 26 19 36 21 Q 42 25 43 30 Z" fill="#fbcfe8" />
                         </g>
-                        <!-- Right Ear with Pink Inner Ear -->
                         <g id="cat-ear-r" class="cat-ear-right">
-                            <polygon points="74,30 80,8 60,24" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.8" />
-                            <polygon points="73,27 77,13 64,24" fill="#f472b6" />
+                            <path d="M 92 38 Q 100 12 84 16 Q 74 22 72 30 Z" fill="url(#catEarDark)" stroke="#1d4ed8" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M 89 35 Q 94 19 84 21 Q 78 25 77 30 Z" fill="#fbcfe8" />
                         </g>
 
-                        <!-- Normal Cat Eyes (Left and Right) -->
+                        <!-- Fluffy Chibi Cat Head -->
+                        <ellipse cx="60" cy="49" rx="33" ry="27" fill="url(#catFurGrad)" stroke="#1d4ed8" stroke-width="2" />
+                        <!-- Cute Forehead Kitty Stripes & Einstein Hair Tuft -->
+                        <path d="M 55 23 Q 60 15 64 22 Q 67 17 69 24" fill="none" stroke="#eff6ff" stroke-width="2.4" stroke-linecap="round" />
+                        <line x1="60" y1="25" x2="60" y2="31" stroke="#1e40af" stroke-width="2.2" stroke-linecap="round" opacity="0.45" />
+                        <line x1="54" y1="26" x2="56" y2="31" stroke="#1e40af" stroke-width="2" stroke-linecap="round" opacity="0.45" />
+                        <line x1="66" y1="26" x2="64" y2="31" stroke="#1e40af" stroke-width="2" stroke-linecap="round" opacity="0.45" />
+
+                        <!-- Fluffy White Cheek / Muzzle Area -->
+                        <ellipse cx="60" cy="59" rx="18" ry="12" fill="#f8fafc" opacity="0.95" />
+
+                        <!-- Rosy Blushing Cheeks -->
+                        <ellipse cx="36" cy="56" rx="5.5" ry="3.2" fill="#f472b6" opacity="0.65" />
+                        <ellipse cx="84" cy="56" rx="5.5" ry="3.2" fill="#f472b6" opacity="0.65" />
+
+                        <!-- Big Kawaii Eyes (Normal) -->
                         <g id="cat-eyes-normal">
                             <!-- Left Eye -->
-                            <ellipse cx="38" cy="44" rx="6.5" ry="7.5" fill="#ffffff" />
-                            <circle id="cat-pupil-l" class="cat-pupil" cx="39" cy="44" r="3.8" fill="#0f172a" />
-                            <circle cx="41" cy="42" r="1.5" fill="#ffffff" /> <!-- highlight -->
+                            <circle cx="45" cy="47" r="8.2" fill="#ffffff" stroke="#1e3a8a" stroke-width="1" />
+                            <circle id="cat-pupil-l" class="cat-pupil" cx="46" cy="47" r="5.2" fill="#0f172a" />
+                            <circle cx="48" cy="44.5" r="2.2" fill="#ffffff" />
+                            <circle cx="43.5" cy="49" r="1.1" fill="#ffffff" />
 
                             <!-- Right Eye -->
-                            <ellipse cx="62" cy="44" rx="6.5" ry="7.5" fill="#ffffff" />
-                            <circle id="cat-pupil-r" class="cat-pupil" cx="61" cy="44" r="3.8" fill="#0f172a" />
-                            <circle cx="63" cy="42" r="1.5" fill="#ffffff" /> <!-- highlight -->
+                            <circle cx="75" cy="47" r="8.2" fill="#ffffff" stroke="#1e3a8a" stroke-width="1" />
+                            <circle id="cat-pupil-r" class="cat-pupil" cx="74" cy="47" r="5.2" fill="#0f172a" />
+                            <circle cx="76" cy="44.5" r="2.2" fill="#ffffff" />
+                            <circle cx="71.5" cy="49" r="1.1" fill="#ffffff" />
                         </g>
 
-                        <!-- Cheerful / Celebrate Eyes (Hidden by default, shown during happy/celebrate) -->
+                        <!-- Happy Celebrate Eyes -->
                         <g id="cat-eyes-happy" class="hidden">
-                            <path d="M 32 46 Q 38 38 44 46" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
-                            <path d="M 56 46 Q 62 38 68 46" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                            <path d="M 38 48 Q 45 38 52 48" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" />
+                            <path d="M 68 48 Q 75 38 82 48" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" />
                         </g>
 
-                        <!-- Sleeping Eyes (Shown when isSleeping is true) -->
+                        <!-- Sleeping Eyes -->
                         <g id="cat-eyes-sleeping" class="hidden">
-                            <path d="M 33 45 Q 38 49 43 45" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
-                            <path d="M 57 45 Q 62 49 67 45" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+                            <path d="M 39 47 Q 45 52 51 47" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" />
+                            <path d="M 69 47 Q 75 52 81 47" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round" />
                         </g>
 
-                        <!-- Scientist Glasses (Iconic Round Goggles with Bridge) -->
+                        <!-- Stylish Round Gold Scientist Glasses -->
                         <g id="cat-glasses">
-                            <!-- Left Lens Frame -->
-                            <circle cx="38" cy="44" r="9" fill="none" stroke="#fbbf24" stroke-width="2.2" />
-                            <line x1="33" y1="40" x2="39" y2="37" stroke="rgba(255,255,255,0.7)" stroke-width="1.2" stroke-linecap="round" />
-                            <!-- Right Lens Frame -->
-                            <circle cx="62" cy="44" r="9" fill="none" stroke="#fbbf24" stroke-width="2.2" />
-                            <line x1="57" y1="40" x2="63" y2="37" stroke="rgba(255,255,255,0.7)" stroke-width="1.2" stroke-linecap="round" />
-                            <!-- Bridge -->
-                            <path d="M 47 44 Q 50 41 53 44" fill="none" stroke="#fbbf24" stroke-width="2.2" />
+                            <circle cx="45" cy="47" r="10.8" fill="rgba(255,255,255,0.08)" stroke="#fbbf24" stroke-width="2.5" />
+                            <line x1="39" y1="41" x2="43" y2="39" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.8" />
+                            <circle cx="75" cy="47" r="10.8" fill="rgba(255,255,255,0.08)" stroke="#fbbf24" stroke-width="2.5" />
+                            <line x1="69" y1="41" x2="73" y2="39" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.8" />
+                            <path d="M 55.8 47 Q 60 44 64.2 47" fill="none" stroke="#fbbf24" stroke-width="2.4" />
                         </g>
 
-                        <!-- Pink Nose & Cute Whiskers -->
-                        <polygon points="50,52 47,49 53,49" fill="#f43f5e" />
-                        <!-- Whiskers -->
-                        <line x1="30" y1="52" x2="16" y2="50" stroke="#93c5fd" stroke-width="1.2" />
-                        <line x1="30" y1="55" x2="18" y2="58" stroke="#93c5fd" stroke-width="1.2" />
-                        <line x1="70" y1="52" x2="84" y2="50" stroke="#93c5fd" stroke-width="1.2" />
-                        <line x1="70" y1="55" x2="82" y2="58" stroke="#93c5fd" stroke-width="1.2" />
-
-                        <!-- Mouth: Normal vs Celebrate -->
-                        <path id="cat-mouth-normal" d="M 47 54 Q 50 57 53 54" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
-                        <path id="cat-mouth-happy" class="hidden" d="M 45 53 Q 50 62 55 53 Z" fill="#ef4444" stroke="#0f172a" stroke-width="1.2" />
-
-                        <!-- Scientist Lab Beaker in Right Hand with Glowing Liquid -->
-                        <g transform="translate(68, 62) scale(0.7)">
-                            <path d="M 8 0 L 12 0 L 12 6 L 18 18 Q 19 22 15 22 L 5 22 Q 1 22 2 18 L 8 6 Z" fill="none" stroke="#38bdf8" stroke-width="2" />
-                            <!-- Glowing Chemical Liquid -->
-                            <path d="M 4 16 L 16 16 L 17 19 Q 18 21 15 21 L 5 21 Q 2 21 3 19 Z" fill="#06b6d4" />
-                            <!-- Bubbles -->
-                            <circle class="cat-beaker-bubbles" cx="10" cy="18" r="1.5" fill="#fef08a" />
-                            <circle class="cat-beaker-bubbles" style="animation-delay: 0.6s" cx="13" cy="16" r="1" fill="#fef08a" />
+                        <!-- Tiny Pink Heart Nose & Cute ':3' Mouth -->
+                        <path d="M 60 56 C 57 52, 55 54, 60 58 C 65 54, 63 52, 60 56 Z" fill="#f43f5e" />
+                        <g id="cat-mouth-normal">
+                            <path d="M 53 60 Q 56.5 64 60 60 Q 63.5 64 67 60" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" />
+                        </g>
+                        <g id="cat-mouth-happy" class="hidden">
+                            <path d="M 53 59 Q 60 69 67 59 Z" fill="#f43f5e" stroke="#1e293b" stroke-width="1.5" />
                         </g>
 
-                        <!-- Sleep Zzz badge (when asleep) -->
+                        <!-- Cute Whiskers -->
+                        <line x1="29" y1="53" x2="14" y2="50" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" />
+                        <line x1="29" y1="58" x2="15" y2="60" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" />
+                        <line x1="91" y1="53" x2="106" y2="50" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" />
+                        <line x1="91" y1="58" x2="105" y2="60" stroke="#e2e8f0" stroke-width="1.4" stroke-linecap="round" />
+
+                        <!-- Glowing Science Beaker Held by Paw -->
+                        <g transform="translate(86, 76) scale(0.85)">
+                            <path d="M 9 0 L 14 0 L 14 7 L 22 22 Q 23 26 18 26 L 5 26 Q 0 26 1 22 L 9 7 Z" fill="rgba(15,23,42,0.35)" stroke="#38bdf8" stroke-width="2" />
+                            <path d="M 3.5 18 L 19.5 18 L 21 22 Q 22 25 18 25 L 5 25 Q 1 25 2 22 Z" fill="url(#catFlaskGlow)" />
+                            <circle class="cat-beaker-bubbles" cx="10" cy="20" r="1.8" fill="#fef08a" />
+                            <circle class="cat-beaker-bubbles" style="animation-delay: 0.7s" cx="14" cy="18" r="1.3" fill="#ffffff" />
+                        </g>
+
+                        <!-- Sleep Zzz Indicator -->
                         <g id="cat-sleep-indicator" class="hidden">
-                            <text x="72" y="24" fill="#38bdf8" font-size="12" font-weight="bold">Z</text>
-                            <text x="82" y="16" fill="#38bdf8" font-size="9" font-weight="bold">z</text>
+                            <text x="90" y="24" fill="#38bdf8" font-size="14" font-weight="bold">Z</text>
+                            <text x="101" y="15" fill="#7dd3fc" font-size="10" font-weight="bold">z</text>
                         </g>
                     </svg>
                 </div>
@@ -356,6 +397,7 @@
     const toggleTips = document.getElementById('cat-toggle-tips');
     const toggleSound = document.getElementById('cat-toggle-sound');
     const toggleSleep = document.getElementById('cat-toggle-sleep');
+    const resetPosBtn = document.getElementById('cat-reset-pos-btn');
     const starsFx = document.getElementById('quantum-cat-stars-fx');
 
     const eyesNormal = document.getElementById('cat-eyes-normal');
@@ -368,6 +410,110 @@
     const earR = document.getElementById('cat-ear-r');
     const pupilL = document.getElementById('cat-pupil-l');
     const pupilR = document.getElementById('cat-pupil-r');
+
+    // Position Persistence & Clamping (Drag-and-Drop anywhere)
+    function applySavedPosition() {
+        try {
+            const raw = localStorage.getItem(POS_KEY);
+            if (!raw) {
+                resetToDefaultPosition();
+                return;
+            }
+            const pos = JSON.parse(raw);
+            if (typeof pos.left === 'number' && typeof pos.top === 'number') {
+                setRootPosition(pos.left, pos.top);
+            } else {
+                resetToDefaultPosition();
+            }
+        } catch {
+            resetToDefaultPosition();
+        }
+    }
+
+    function resetToDefaultPosition() {
+        root.style.left = '';
+        root.style.top = '';
+        root.style.right = '16px';
+        root.style.bottom = '96px';
+        root.style.alignItems = 'flex-end';
+        try { localStorage.removeItem(POS_KEY); } catch {}
+    }
+
+    function setRootPosition(left, top) {
+        const w = root.offsetWidth || 120;
+        const h = root.offsetHeight || 100;
+        const maxLeft = Math.max(8, window.innerWidth - w - 8);
+        const maxTop = Math.max(8, window.innerHeight - h - 8);
+        const clampedLeft = Math.max(8, Math.min(left, maxLeft));
+        const clampedTop = Math.max(8, Math.min(top, maxTop));
+
+        root.style.right = 'auto';
+        root.style.bottom = 'auto';
+        root.style.left = `${clampedLeft}px`;
+        root.style.top = `${clampedTop}px`;
+
+        // Smart align speech bubble left/right depending on screen side
+        if (clampedLeft < window.innerWidth / 2) {
+            root.style.alignItems = 'flex-start';
+        } else {
+            root.style.alignItems = 'flex-end';
+        }
+        return { left: clampedLeft, top: clampedTop };
+    }
+
+    applySavedPosition();
+    window.addEventListener('resize', () => {
+        if (root.style.left && root.style.top) {
+            setRootPosition(parseFloat(root.style.left), parseFloat(root.style.top));
+        }
+    });
+
+    // Drag-and-Drop State (Pointer Events support Mouse + Touch seamlessly)
+    let isDragging = false;
+    let didMoveDuringDrag = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let originLeft = 0;
+    let originTop = 0;
+
+    container.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        isDragging = true;
+        didMoveDuringDrag = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        const rect = root.getBoundingClientRect();
+        originLeft = rect.left;
+        originTop = rect.top;
+        container.classList.add('is-dragging');
+        if (container.setPointerCapture) {
+            try { container.setPointerCapture(e.pointerId); } catch {}
+        }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 6) {
+            didMoveDuringDrag = true;
+            setRootPosition(originLeft + dx, originTop + dy);
+        }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        container.classList.remove('is-dragging');
+        if (container.releasePointerCapture) {
+            try { container.releasePointerCapture(e.pointerId); } catch {}
+        }
+        if (didMoveDuringDrag) {
+            const rect = root.getBoundingClientRect();
+            const saved = setRootPosition(rect.left, rect.top);
+            try { localStorage.setItem(POS_KEY, JSON.stringify(saved)); } catch {}
+        }
+    });
 
     // Speech Bubble Manager
     let speechTimer = null;
@@ -420,6 +566,13 @@
         updateSleepVisuals();
     });
 
+    resetPosBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetToDefaultPosition();
+        settingsPopover.classList.add('hidden');
+        showSpeech("আমি আবার আমার জায়গায় চলে এসেছি! 🐾", 4000);
+    });
+
     function updateSleepVisuals() {
         if (settings.isSleeping) {
             eyesNormal.classList.add('hidden');
@@ -435,19 +588,16 @@
     }
     updateSleepVisuals();
 
-    // Close settings on outside click
     document.addEventListener('click', (e) => {
         if (!settingsPopover.contains(e.target) && e.target !== gearBtn) {
             settingsPopover.classList.add('hidden');
         }
     });
 
-    // Interactive Hover & Click Physics
     container.addEventListener('mouseenter', () => {
-        if (settings.isSleeping) return;
-        earL.style.transform = 'rotate(-12deg)';
-        earR.style.transform = 'rotate(12deg)';
-        playCatSound('purr');
+        if (settings.isSleeping || isDragging) return;
+        earL.style.transform = 'rotate(-10deg)';
+        earR.style.transform = 'rotate(10deg)';
     });
 
     container.addEventListener('mouseleave', () => {
@@ -458,25 +608,28 @@
 
     // Eye Tracking on Mouse Move
     document.addEventListener('mousemove', (e) => {
-        if (settings.isSleeping) return;
+        if (settings.isSleeping || isDragging) return;
         const rect = container.getBoundingClientRect();
         const catX = rect.left + rect.width / 2;
         const catY = rect.top + rect.height / 2;
         const angle = Math.atan2(e.clientY - catY, e.clientX - catX);
-        const dist = Math.min(2.5, Math.hypot(e.clientX - catX, e.clientY - catY) / 100);
+        const dist = Math.min(2.6, Math.hypot(e.clientX - catX, e.clientY - catY) / 110);
         const offsetX = Math.cos(angle) * dist;
         const offsetY = Math.sin(angle) * dist;
 
-        pupilL.setAttribute('cx', 39 + offsetX);
-        pupilL.setAttribute('cy', 44 + offsetY);
-        pupilR.setAttribute('cx', 61 + offsetX);
-        pupilR.setAttribute('cy', 44 + offsetY);
+        pupilL.setAttribute('cx', 46 + offsetX);
+        pupilL.setAttribute('cy', 47 + offsetY);
+        pupilR.setAttribute('cx', 74 + offsetX);
+        pupilR.setAttribute('cy', 47 + offsetY);
     });
 
-    // Click on Cat: React & Show Suggestion
+    // Click on Cat (only if user didn't drag it)
     container.addEventListener('click', () => {
+        if (didMoveDuringDrag) {
+            didMoveDuringDrag = false;
+            return;
+        }
         if (settings.isSleeping) {
-            // Wake up
             settings.isSleeping = false;
             toggleSleep.checked = false;
             saveSettings();
@@ -485,10 +638,8 @@
             return;
         }
 
-        // Jump animation
         container.style.transform = 'translateY(-12px) scale(1.12)';
         setTimeout(() => { container.style.transform = ''; }, 260);
-
         playCatSound('purr');
 
         const suggestions = getContextualSuggestions();
@@ -496,20 +647,18 @@
         showSpeech(randomTip, 7000);
     });
 
-    // Random Idle Blinking & Ear Twitches
+    // Idle Blinking & Ear Twitches
     setInterval(() => {
         if (settings.isSleeping) return;
-        // Blink
         eyesNormal.style.opacity = '0';
-        setTimeout(() => { eyesNormal.style.opacity = '1'; }, 150);
+        setTimeout(() => { eyesNormal.style.opacity = '1'; }, 140);
 
-        // Occasional ear twitch
         if (Math.random() > 0.6) {
             const ear = Math.random() > 0.5 ? earL : earR;
-            ear.style.transform = 'rotate(15deg)';
+            ear.style.transform = 'rotate(14deg)';
             setTimeout(() => { ear.style.transform = 'rotate(0deg)'; }, 200);
         }
-    }, 4000);
+    }, 3800);
 
     // Periodic Helpful Suggestions (every 45s)
     setInterval(() => {
@@ -532,16 +681,14 @@
 
         playCatSound('celebrate');
 
-        // Switch to Happy Eyes & Mouth
         eyesNormal.classList.add('hidden');
         eyesHappy.classList.remove('hidden');
         mouthNormal.classList.add('hidden');
         mouthHappy.classList.remove('hidden');
 
-        // Bouncing victory jump
         let jumps = 0;
         const jumpInterval = setInterval(() => {
-            container.style.transform = (jumps % 2 === 0) ? 'translateY(-18px) rotate(-6deg) scale(1.15)' : 'translateY(-18px) rotate(6deg) scale(1.15)';
+            container.style.transform = (jumps % 2 === 0) ? 'translateY(-16px) rotate(-6deg) scale(1.14)' : 'translateY(-16px) rotate(6deg) scale(1.14)';
             jumps++;
             if (jumps > 4) {
                 clearInterval(jumpInterval);
@@ -549,8 +696,7 @@
             }
         }, 180);
 
-        // Spawn colorful star shower
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 18; i++) {
             const star = document.createElement('div');
             star.className = 'celebration-star';
             const colors = ['#f59e0b', '#3b82f6', '#10b981', '#ec4899', '#8b5cf6', '#eab308'];
@@ -563,12 +709,11 @@
             star.style.animationDelay = `${(Math.random() * 0.4).toFixed(2)}s`;
             star.innerHTML = ['★', '✦', '✨', '⭐'][Math.floor(Math.random() * 4)];
             starsFx.appendChild(star);
-            setTimeout(() => star.remove(), 1400);
+            setTimeout(() => star.remove(), 1450);
         }
 
         showSpeech(message, 8000);
 
-        // Reset to normal expression after 6 seconds
         setTimeout(() => {
             eyesNormal.classList.remove('hidden');
             eyesHappy.classList.add('hidden');
@@ -577,18 +722,18 @@
         }, 6000);
     }
 
-    // Expose Global API
     window.quantumCat = {
         celebrate: celebrate,
         showSpeech: showSpeech,
+        resetPosition: resetToDefaultPosition,
         getSettings: () => ({ ...settings }),
         setSettings: (newS) => { Object.assign(settings, newS); saveSettings(); updateSleepVisuals(); }
     };
 
-    // Welcome greeting on first load after 3 seconds
+    // Welcome greeting on first load after 3.2s
     setTimeout(() => {
         if (!settings.isSleeping && settings.suggestionsEnabled) {
-            showSpeech("মিয়াও! আমি প্রফেসর কোয়ান্টাম ক্যাট 🐾 পদার্থবিজ্ঞানের যেকোনো পরামর্শের জন্য আমি প্রস্তুত!", 6000);
+            showSpeech("মিয়াও! আমি প্রফেসর কোয়ান্টাম ক্যাট 🐾 আমাকে ধরে যেকোনো জায়গায় সরাতে পারো এবং পরামর্শের জন্য ক্লিক করো!", 6500);
         }
     }, 3200);
 

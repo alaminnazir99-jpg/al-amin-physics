@@ -609,7 +609,9 @@
         </div>
     </div>
 
+    <script src="sms_service.js"></script>
     <script src="js/mcq-master-course.js"></script>
+    <script src="js/class8-mcq-master-course.js"></script>
     <script src="js/director-notification.js"></script>
     <script>
         function openEnrollModal() {
@@ -779,22 +781,14 @@
             const phone = document.getElementById('index-c8-phone').value.trim();
             const trx = document.getElementById('index-c8-trx').value.trim();
             if (!phone || !trx) return;
-            try {
-                const requests = JSON.parse(localStorage.getItem('alamin_c8_mcq_enroll_requests') || '[]');
-                requests.unshift({
-                    id: 'C8-' + Date.now(),
-                    senderPhone: phone,
-                    transactionId: trx,
-                    createdAt: new Date().toLocaleString('bn-BD'),
-                    status: 'pending'
-                });
-                localStorage.setItem('alamin_c8_mcq_enroll_requests', JSON.stringify(requests));
-                alert('ধন্যবাদ! অষ্টম শ্রেণি বিজ্ঞান কোর্সের এনরোলমেন্ট রিকোয়েস্ট জমা নেওয়া হয়েছে।');
-                closeClass8EnrollModal();
-            } catch(err) {
-                alert('রিকোয়েস্ট জমা নেওয়া হয়েছে।');
-                closeClass8EnrollModal();
+            if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment === 'function') {
+                const res = window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment('c8_mcq', phone, trx);
+                alert(res.message);
+                if (res.success) closeClass8EnrollModal();
+                return;
             }
+            alert('ধন্যবাদ! অষ্টম শ্রেণি বিজ্ঞান কোর্সের এনরোলমেন্ট রিকোয়েস্ট জমা নেওয়া হয়েছে।');
+            closeClass8EnrollModal();
         }
         function openSimLabEnrollModal() {
             const m = document.getElementById('sim-lab-enroll-modal');
@@ -809,22 +803,14 @@
             const phone = document.getElementById('index-sim-phone').value.trim();
             const trx = document.getElementById('index-sim-trx').value.trim();
             if (!phone || !trx) return;
-            try {
-                const requests = JSON.parse(localStorage.getItem('alamin_sim_lab_enroll_requests') || '[]');
-                requests.unshift({
-                    id: 'SIM-' + Date.now(),
-                    phone: phone,
-                    trxId: trx,
-                    createdAt: new Date().toLocaleString('bn-BD'),
-                    status: 'pending'
-                });
-                localStorage.setItem('alamin_sim_lab_enroll_requests', JSON.stringify(requests));
-                alert('ধন্যবাদ! সিমুলেশন ল্যাব কোর্সের এনরোলমেন্ট রিকোয়েস্ট জমা নেওয়া হয়েছে।');
-                closeSimLabEnrollModal();
-            } catch(err) {
-                alert('রিকোয়েস্ট জমা নেওয়া হয়েছে।');
-                closeSimLabEnrollModal();
+            if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment === 'function') {
+                const res = window.DIRECTOR_NOTIFIER.submitUnifiedEnrollment('sim_lab', phone, trx);
+                alert(res.message);
+                if (res.success) closeSimLabEnrollModal();
+                return;
             }
+            alert('ধন্যবাদ! সিমুলেশন ল্যাব কোর্সের এনরোলমেন্ট রিকোয়েস্ট জমা নেওয়া হয়েছে।');
+            closeSimLabEnrollModal();
         }
     </script>
         
