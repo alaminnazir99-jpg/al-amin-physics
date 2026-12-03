@@ -2057,6 +2057,9 @@ function runPhysicsCalculator() {
 let currentActiveExamSet = null;
 let currentActiveExamQuestions = [];
 let examActiveStartTime = 0;
+let currentMasterExamAttempt = null;
+let antiCheatViolationCount = 0;
+let antiCheatHandlerBound = false;
 
 function renderChapterExamSets() {
     const chapNum = currentChapterIndex + 1;
