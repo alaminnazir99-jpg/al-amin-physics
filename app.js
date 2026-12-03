@@ -1173,27 +1173,11 @@ function renderChapterData() {
         `;
     }
 
-    /* ── 8. VIDEO PLAYLIST ── */
-    const playlist = (sscData && sscData.video_playlist) ? sscData.video_playlist : [
-        { label: "লেকচার ১: মৌলিক পরিচিতি ও সংজ্ঞা", dur: "২২ মিনিট", active: true, paid: false },
-        { label: "লেকচার ২: সূত্রের প্রতিপাদন ও গ্রাফ",  dur: "২৮ মিনিট", active: false, paid: false },
-        { label: "লেকচার ৩: জটিল গাণিতিক সমস্যা",       dur: "৩৫ মিনিট", active: false, paid: false },
-        { label: "লেকচার ৪: বোর্ড CQ হ্যাকস",             dur: "৪৫ মিনিট", active: false, paid: true  }
-    ];
-    const vnp = document.getElementById('video-now-playing'); if (vnp) vnp.textContent = `${playlist[0]?.label || chap.title}`;
-    const vp = document.getElementById('video-playlist'); if (vp) vp.innerHTML = playlist.map(v => `
-        <div class="p-3 ${v.active ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'} rounded-xl border flex items-center justify-between cursor-pointer transition">
-            <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-lg ${v.active ? 'bg-blue-600 text-white' : v.paid ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'} flex items-center justify-center text-xs">
-                    <i class="fa-solid ${v.paid ? 'fa-crown' : 'fa-play'}"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-bold text-slate-900">${v.label}</p>
-                    <span class="text-[10px] ${v.active ? 'text-blue-700' : v.paid ? 'text-amber-700' : 'text-slate-400'} font-semibold">আল আমিন স্যার • ${v.dur}</span>
-                </div>
-            </div>
-            ${v.active ? '<span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">চলছে</span>' : v.paid ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-bold">পেইড</span>' : ''}
-        </div>`).join('');
+    /* ── 8. VIDEO CLASS COMING SOON ── */
+    const vnp = document.getElementById('video-now-playing');
+    if (vnp) vnp.textContent = `${chap.title} — ভিডিও ক্লাস খুব দ্রুতই আসছে!`;
+    const vp = document.getElementById('video-playlist');
+    if (vp) vp.innerHTML = '';
 
     // Render KaTeX formulas and auto-render
     setTimeout(() => {
@@ -3272,13 +3256,12 @@ function renderGlobalAggregatorContent() {
                     </div>
                 `;
             } else if (currentAggregatorType === 'video') {
-                const vPrev = (ssc && ssc.video_playlist && ssc.video_playlist[0]) ? ssc.video_playlist[0] : null;
                 snippetHTML = `
                     <div class="flex items-center gap-3 bg-white p-3 rounded-xl border border-slate-100">
-                        <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg"><i class="fa-solid fa-play"></i></div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg"><i class="fa-solid fa-clock"></i></div>
                         <div>
-                            <p class="text-xs font-bold text-slate-800">${vPrev ? vPrev.label : 'লেকচার ক্লাস'}</p>
-                            <p class="text-[11px] text-slate-400">সময়কাল: ${vPrev ? vPrev.dur : '৩৫ মিনিট'} | আল আমিন স্যার</p>
+                            <p class="text-xs font-bold text-slate-800">ভিডিও ক্লাস ও লেকচার</p>
+                            <p class="text-[11px] text-amber-700 font-semibold">খুব দ্রুতই আসছে • আল আমিন স্যার</p>
                         </div>
                     </div>
                 `;

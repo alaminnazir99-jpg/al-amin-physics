@@ -743,35 +743,33 @@
             </div>
         </div>
         <div id="section-video" class="tab-pane hidden">
-            <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-                <h3 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <i class="fa-solid fa-circle-play text-red-600"></i> ভিডিও ক্লাস ও লেকচার
+            <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+                <h3 class="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-play text-blue-600"></i> ভিডিও ক্লাস ও লেকচার
                 </h3>
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 space-y-4">
-                        <div class="relative w-full aspect-video bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800">
-                            <iframe id="main-video-player" class="w-full h-full"
-                                src="https://www.youtube.com/embed/dQw4w9WgXcQ"
-                                title="Al amin Physics Lecture" frameborder="0"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
-                            </iframe>
-                        </div>
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
-                            <div>
-                                <h4 id="video-now-playing" class="font-bold text-base text-slate-900">লেকচার ১: ধারণাগত আলোচনা</h4>
-                                <p class="text-xs text-slate-500">প্রভাষক: আল আমিন স্যার • Al amin Physics</p>
-                            </div>
-                            <button onclick="markVideoComplete()" class="self-start sm:self-auto px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-circle-check"></i> দেখা সম্পন্ন হয়েছে
-                            </button>
-                        </div>
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 border border-blue-500/30 p-8 sm:p-12 text-center text-white shadow-xl">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-500/20 text-blue-400 border border-blue-400/30 flex items-center justify-center text-3xl shadow-inner">
+                        <i class="fa-solid fa-video"></i>
                     </div>
-                    <div class="space-y-3">
-                        <h4 class="font-bold text-sm text-slate-800 flex items-center justify-between">
-                            <span>প্লেলিস্ট</span>
-                            <span class="text-xs text-blue-600 font-semibold">৪টি ক্লাস</span>
-                        </h4>
-                        <div id="video-playlist" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-extrabold tracking-wide mb-3">
+                        <i class="fa-solid fa-clock"></i> খুব দ্রুতই আসছে
+                    </span>
+                    <h4 id="video-now-playing" class="text-xl sm:text-2xl font-black text-white mb-2">
+                        এই অধ্যায়ের ভিডিও ক্লাস খুব দ্রুতই আসছে!
+                    </h4>
+                    <p class="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto leading-relaxed mb-6">
+                        আল আমিন স্যারের স্টুডিও-কোয়ালিটি কনসেপ্ট লেকচার, গাণিতিক সমস্যার সহজ সমাধান এবং বোর্ড পরীক্ষা স্পেশাল ভিডিও ক্লাস খুব শীঘ্রই এখানে যুক্ত করা হবে।
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button onclick="switchTab('simulation')" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition flex items-center gap-1.5 shadow-md">
+                            <i class="fa-solid fa-flask"></i> সিমুলেশন ল্যাব দেখুন
+                        </button>
+                        <button onclick="switchTab('mcq')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/15 flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-check text-emerald-400"></i> MCQ অনুশীলন করুন
+                        </button>
+                        <button onclick="switchTab('formulas')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition border border-white/15 flex items-center gap-1.5">
+                            <i class="fa-solid fa-square-root-variable text-amber-400"></i> সূত্র ও নোট দেখুন
+                        </button>
                     </div>
                 </div>
             </div>
