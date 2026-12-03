@@ -213,6 +213,25 @@
     }
 
     async function syncEnrollmentToCloud(payload) {
+        // Also mirror to Firebase Firestore if enabled
+        try {
+            if (window.ALAMIN_FIRESTORE_DB) {
+                window.ALAMIN_FIRESTORE_DB.collection('enrollment_requests').doc(payload.id).set({
+                    id: payload.id,
+                    courseType: payload.courseType,
+                    courseTitle: payload.courseTitle,
+                    studentId: payload.studentId || '',
+                    studentName: payload.studentName || 'শিক্ষার্থী',
+                    studentPhone: payload.studentPhone || '',
+                    senderPhone: payload.senderPhone || payload.phone || '',
+                    transactionId: payload.transactionId || payload.trxId || '',
+                    amount: Number(payload.amount) || 199,
+                    submittedAt: payload.submittedAt || new Date().toISOString(),
+                    status: 'pending'
+                }, { merge: true }).catch(() => {});
+            }
+        } catch (e) {}
+
         try {
             const resp = await fetch(getEnrollApiUrl(), {
                 method: 'POST',
@@ -236,6 +255,46 @@
             return { synced: true, ...json };
         } catch (err) {
             return { synced: false, error: err.message };
+        }
+    }
+
+    /**
+     * Auto-Recovery: Push any pre-existing local pending requests on student devices
+     * up to the cloud DB so earlier requests from before the cloud update arrive cleanly.
+     */
+    async function syncPendingLocalRequestsToCloud() {
+        const keyMap = [
+            { key: 'alamin_mcq_enroll_requests', type: 'ssc_mcq', title: 'SSC Physics MCQ Master Course' },
+            { key: 'alamin_c8_mcq_enroll_requests', type: 'c8_mcq', title: '৮ম শ্রেণি বিজ্ঞান MCQ Course' },
+            { key: 'alamin_sim_lab_enroll_requests', type: 'sim_lab', title: 'ইন্টারেক্টিভ সিমুলেশন ল্যাব কোর্স' }
+        ];
+
+        for (const item of keyMap) {
+            try {
+                const raw = localStorage.getItem(item.key);
+                if (!raw) continue;
+                const list = JSON.parse(raw);
+                for (const req of list) {
+                    if (req && req.status === 'pending' && !req._cloudSynced) {
+                        const res = await syncEnrollmentToCloud({
+                            id: req.id,
+                            courseType: item.type,
+                            courseTitle: req.courseTitle || item.title,
+                            studentId: req.studentId || '',
+                            studentName: req.studentName || 'শিক্ষার্থী',
+                            studentPhone: req.studentPhone || req.senderPhone || req.phone || '',
+                            senderPhone: req.senderPhone || req.phone || '',
+                            transactionId: req.transactionId || req.trxId || '',
+                            amount: req.amount || 199,
+                            submittedAt: req.submittedAt || req.createdAt || new Date().toISOString()
+                        });
+                        if (res && (res.synced || res.duplicate)) {
+                            req._cloudSynced = true;
+                        }
+                    }
+                }
+                localStorage.setItem(item.key, JSON.stringify(list));
+            } catch (e) {}
         }
     }
 
@@ -786,7 +845,7 @@
         if (isCurrentDeviceDirector()) {
             syncDirectorFromCloud();
         } else {
-            syncStudentEnrollmentFromCloud();
+            syncPendingLocalRequestsToCloud().then(() => syncStudentEnrollmentFromCloud());
         }
     });
 

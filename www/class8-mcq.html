@@ -25,6 +25,9 @@
     <style>
         body { font-family: 'Hind Siliguri', sans-serif; }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
     <script src="js/director-notification.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased">
@@ -500,7 +503,24 @@
 
             const score = correct;
             const full = currentAttempt.examDef.fullMarks || currentAttempt.questions.length;
+            const percent = Math.round((score / full) * 100);
             localStorage.setItem('c8_mcq_score_' + currentAttempt.examDef.id, score);
+
+            try {
+                const hist = JSON.parse(localStorage.getItem('alamin_detailed_exam_history') || '[]');
+                hist.unshift({
+                    examId: currentAttempt.examDef.id,
+                    title: currentAttempt.examDef.title,
+                    chapterTitle: currentAttempt.examDef.chapterName || currentAttempt.examDef.title,
+                    chapterNum: currentAttempt.examDef.chapterNum || 1,
+                    level: 'class8',
+                    score: score,
+                    total: full,
+                    percent: percent,
+                    dateISO: new Date().toISOString()
+                });
+                localStorage.setItem('alamin_detailed_exam_history', JSON.stringify(hist.slice(0, 60)));
+            } catch(e) {}
 
             document.getElementById('res-exam-title').textContent = currentAttempt.examDef.title;
             document.getElementById('res-score').textContent = `${score}/${full}`;
@@ -509,6 +529,11 @@
 
             document.getElementById('c8-result-modal').classList.remove('hidden');
             renderExams();
+
+            if (window.quantumCat) {
+                if (percent >= 80) window.quantumCat.celebrate(`অভিনন্দন! "${currentAttempt.examDef.title}" পরীক্ষায় ${percent}% পেয়েছো! ⭐`);
+                else window.quantumCat.showSpeech(`তুমি "${currentAttempt.examDef.title}"-এ ${score}/${full} (${percent}%) পেয়েছো। পরের সেট বা ভিডিও ক্লাস দেখে আবার চেষ্টা করো! 🐱`, 8000);
+            }
         }
 
         function closeResultModal() {
@@ -546,5 +571,6 @@
             }
         });
     </script>
+    <script src="js/quantum-cat.js"></script>
 </body>
 </html>

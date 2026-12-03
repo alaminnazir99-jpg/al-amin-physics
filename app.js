@@ -2396,6 +2396,26 @@ function submitExamAnswers() {
         addProgress(chap.id, 'exam');
     }
 
+    const percent = Math.round((score / total) * 100);
+
+    // Save detailed timestamped exam history for Smart Cat Companion
+    try {
+        const histKey = 'alamin_detailed_exam_history';
+        const hist = JSON.parse(localStorage.getItem(histKey) || '[]');
+        hist.unshift({
+            examId: setId,
+            title: currentActiveExamSet?.title || (chap ? chap.title : `অধ্যায় ${chapNum}`),
+            chapterTitle: chap ? chap.title : `অধ্যায় ${chapNum}`,
+            chapterNum: chapNum,
+            level: currentLevel,
+            score: score,
+            total: total,
+            percent: percent,
+            dateISO: new Date().toISOString()
+        });
+        localStorage.setItem(histKey, JSON.stringify(hist.slice(0, 60)));
+    } catch(e) {}
+
     // UI Updates
     document.getElementById('exam-sets-screen').classList.add('hidden');
     document.getElementById('exam-active-screen').classList.add('hidden');
@@ -2408,7 +2428,6 @@ function submitExamAnswers() {
     const feedbackEl = document.getElementById('exam-result-feedback');
 
     if (scoreDisplay) scoreDisplay.textContent = `${score} / ${total}`;
-    const percent = Math.round((score / total) * 100);
     if (percentDisplay) percentDisplay.textContent = `${percent}%`;
     if (timeDisplay) timeDisplay.textContent = `${spentM}:${spentS}`;
     if (badgeEl && currentActiveExamSet) badgeEl.textContent = `${currentActiveExamSet.title} সম্পন্ন`;
