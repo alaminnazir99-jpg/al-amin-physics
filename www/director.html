@@ -191,16 +191,16 @@
             <!-- Statistics Metric Cards -->
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <!-- 1. Total Students -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm relative overflow-hidden">
+                <div onclick="switchDirectorTab('students')" class="p-4 sm:p-5 rounded-2xl bg-slate-900 hover:bg-slate-800/80 border border-slate-800 hover:border-blue-500/40 shadow-sm relative overflow-hidden cursor-pointer transition">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs text-slate-400 font-semibold">নিবন্ধিত শিক্ষার্থী</span>
+                        <span class="text-xs text-slate-400 font-semibold">নিবন্ধিত শিক্ষার্থী (সাইন-আপ)</span>
                         <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-sm">
                             <i class="fa-solid fa-user-graduate"></i>
                         </div>
                     </div>
                     <h3 id="stat-total-students" class="text-2xl sm:text-3xl font-black text-white font-mono">০</h3>
-                    <p class="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
-                        <i class="fa-solid fa-arrow-trend-up"></i> অটো সিরিয়াল জেনারেটেড
+                    <p id="stat-online-students-hint" class="text-[11px] text-emerald-400 font-semibold mt-1 flex items-center gap-1">
+                        <i class="fa-solid fa-circle text-[7px]"></i> ক্লিক করে বিস্তারিত ও লগইন সময় দেখুন
                     </p>
                 </div>
 
@@ -253,7 +253,8 @@
                     <i class="fa-solid fa-users-gear"></i> অ্যাডমিন তৈরি ও পারমিশন
                 </button>
                 <button onclick="switchDirectorTab('students')" id="dir-tab-students" class="px-4 py-2.5 rounded-xl font-bold text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
-                    <i class="fa-solid fa-graduation-cap"></i> শিক্ষার্থী ডাটাবেজ
+                    <i class="fa-solid fa-graduation-cap text-blue-400"></i> শিক্ষার্থী ও সাইন-আপ অ্যাক্টিভিটি
+                    <span id="tab-badge-students" class="px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-mono">০</span>
                 </button>
                 <button onclick="switchDirectorTab('finance')" id="dir-tab-finance" class="px-4 py-2.5 rounded-xl font-bold text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap transition">
                     <i class="fa-solid fa-wallet"></i> ফাইন্যান্স ও ফি হিসাব
@@ -313,54 +314,127 @@
             </div>
 
             <!-- ==============================================
-                 TAB 2: STUDENT DIRECTORY
+                 TAB 2: STUDENT DIRECTORY & LOGIN ACTIVITY
             ============================================== -->
             <div id="dir-pane-students" class="hidden space-y-6">
+                <!-- Student KPI Summary Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <span class="text-xs text-slate-400 font-bold block">মোট সাইন-আপ</span>
+                        <div id="students-kpi-total" class="text-2xl sm:text-3xl font-black text-white font-mono">০</div>
+                        <p class="text-[10px] text-slate-500">ক্লাউড + লোকাল সকল শিক্ষার্থী</p>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-emerald-500/30 space-y-1">
+                        <span class="text-xs text-emerald-300 font-bold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> বর্তমানে অনলাইন
+                        </span>
+                        <div id="students-kpi-online" class="text-2xl sm:text-3xl font-black text-emerald-400 font-mono">০</div>
+                        <p class="text-[10px] text-slate-400">গত ২ মিনিটে সক্রিয়</p>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <span class="text-xs text-slate-400 font-bold block">আজকের নতুন সাইন-আপ</span>
+                        <div id="students-kpi-today-signup" class="text-2xl sm:text-3xl font-black text-blue-400 font-mono">০</div>
+                        <p class="text-[10px] text-slate-500">আজ নিবন্ধিত শিক্ষার্থী</p>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+                        <span class="text-xs text-slate-400 font-bold block">আজকের লগইন সেশন</span>
+                        <div id="students-kpi-today-login" class="text-2xl sm:text-3xl font-black text-amber-400 font-mono">০</div>
+                        <p class="text-[10px] text-slate-500">আজকের মোট অ্যাপ ব্যবহার</p>
+                    </div>
+                </div>
+
+                <!-- Filters & Search -->
                 <div class="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-users text-blue-500"></i> সকল নিবন্ধিত শিক্ষার্থী
+                                <i class="fa-solid fa-users text-blue-500"></i> সকল নিবন্ধিত শিক্ষার্থী (সাইন-আপ, লগইন ও সময়)
                             </h3>
-                            <p class="text-xs text-slate-400">প্রতিটি শিক্ষার্থীর জন্য নির্ধারিত শ্রেণিভিত্তিক ইউনিক আইডি (AP-26-XXXX)।</p>
+                            <p class="text-xs text-slate-400">কে কবে সাইন আপ করেছে, কোন শ্রেণিতে পড়ে, কখন লগইন করেছে এবং কতক্ষণ অ্যাপে ছিল তার পূর্ণাঙ্গ তালিকা।</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs text-slate-400">শ্রেণি ফিল্টার:</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="student-activity-filter" onchange="filterStudentList()" class="bg-slate-800 border border-slate-700 text-xs text-white rounded-xl px-3 py-1.5 outline-none font-semibold">
+                                <option value="all">সব শিক্ষার্থী</option>
+                                <option value="online">এখন অনলাইন</option>
+                                <option value="today_signup">আজকের সাইন-আপ</option>
+                                <option value="today_login">আজ লগইন করেছে</option>
+                            </select>
                             <select id="student-class-filter" onchange="filterStudentList()" class="bg-slate-800 border border-slate-700 text-xs text-white rounded-xl px-3 py-1.5 outline-none font-semibold">
                                 <option value="all">সকল শ্রেণি</option>
-                                <option value="8">অষ্টম শ্রেণি (AP-26-8001+)</option>
-                                <option value="9">নবম শ্রেণি (AP-26-9001+)</option>
-                                <option value="10">দশম শ্রেণি (AP-26-10001+)</option>
-                                <option value="11">একাদশ শ্রেণি (AP-26-1101+)</option>
-                                <option value="12">দ্বাদশ শ্রেণি (AP-26-1201+)</option>
+                                <option value="8">অষ্টম শ্রেণি</option>
+                                <option value="9">নবম শ্রেণি</option>
+                                <option value="10">দশম শ্রেণি</option>
+                                <option value="11">একাদশ শ্রেণি</option>
+                                <option value="12">দ্বাদশ শ্রেণি</option>
                             </select>
+                            <button onclick="manualRefreshStudentsCloud()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-rotate"></i> রিফ্রেশ
+                            </button>
                         </div>
                     </div>
 
                     <!-- Search Input -->
                     <div class="relative">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-500 text-sm"></i>
-                        <input type="text" id="student-search-input" oninput="filterStudentList()" placeholder="নাম, মোবাইল নম্বর বা স্টুডেন্ট আইডি দিয়ে খুঁজুন..." class="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-blue-500 transition">
+                        <input type="text" id="student-search-input" oninput="filterStudentList()" placeholder="নাম, মোবাইল নম্বর, স্কুল বা স্টুডেন্ট আইডি দিয়ে খুঁজুন..." class="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white outline-none focus:border-blue-500 transition">
                     </div>
                 </div>
 
-                <!-- Students Table -->
+                <!-- Students Directory Table -->
                 <div class="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                        <h4 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fa-solid fa-address-card text-blue-400"></i> সাইন-আপ করা শিক্ষার্থীদের তালিকা
+                        </h4>
+                        <span id="students-filtered-count-tag" class="text-xs text-blue-400 font-mono">০ জন</span>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-800/60 text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-800">
                                 <tr>
                                     <th class="p-4">স্টুডেন্ট আইডি</th>
-                                    <th class="p-4">নাম</th>
-                                    <th class="p-4">মোবাইল নম্বর</th>
+                                    <th class="p-4">নাম ও প্রতিষ্ঠান</th>
+                                    <th class="p-4">ফোন নাম্বার</th>
                                     <th class="p-4">শ্রেণি</th>
-                                    <th class="p-4">প্রতিষ্ঠান / স্কুল</th>
-                                    <th class="p-4">রেজিস্ট্রেশন তারিখ</th>
+                                    <th class="p-4">সাইন-আপ তারিখ ও সময়</th>
+                                    <th class="p-4">সর্বশেষ লগইন / অবস্থা</th>
+                                    <th class="p-4">মোট অবস্থানকাল</th>
                                     <th class="p-4 text-right">অ্যাকশন</th>
                                 </tr>
                             </thead>
                             <tbody id="students-table-body" class="divide-y divide-slate-800 text-slate-300">
                                 <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Recent Login & Session Duration Log Table -->
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-sm text-white flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> লগইন ও সেশন ডিউরেশন লগ (কে কখন ও কতক্ষণ লগইন ছিল)
+                            </h4>
+                            <p class="text-[11px] text-slate-400 mt-0.5">শিক্ষার্থীদের প্রতিটি লগইনের সময় এবং অ্যাপে অবস্থানের সময়কাল রিয়েল-টাইম সংরক্ষিত হয়।</p>
+                        </div>
+                        <span id="sessions-count-tag" class="text-xs text-emerald-400 font-mono">০টি সেশন</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-800/60 text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-800">
+                                <tr>
+                                    <th class="p-4">শিক্ষার্থী ও আইডি</th>
+                                    <th class="p-4">ফোন নাম্বার</th>
+                                    <th class="p-4">শ্রেণি</th>
+                                    <th class="p-4">কখন লগইন করেছে</th>
+                                    <th class="p-4">সর্বশেষ সক্রিয়</th>
+                                    <th class="p-4">কতক্ষণ লগইন ছিল</th>
+                                    <th class="p-4">অবস্থা</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-sessions-table-body" class="divide-y divide-slate-800 text-slate-300">
+                                <tr><td colspan="7" class="p-6 text-center text-slate-500">কোনো লগইন সেশন রেকর্ড এখনো পাওয়া যায়নি।</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -968,6 +1042,9 @@
             if (tabName === 'mcq-course' && typeof renderMcqDirectorDashboard === 'function') {
                 renderMcqDirectorDashboard();
             }
+            if (tabName === 'students') {
+                loadStudentList();
+            }
         }
 
         /* ── Data Refreshers ── */
@@ -1131,36 +1208,164 @@
             loadAdminList();
         }
 
-        /* ── Students Management ── */
+        /* ── Students Management & Session Activity ── */
+        function escHtml(v) {
+            return String(v == null ? '' : v)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatBanglaDuration(sec) {
+            const total = Math.max(0, Math.round(Number(sec) || 0));
+            if (total === 0) return '০ সে.';
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            const parts = [];
+            if (h > 0) parts.push(`${h.toLocaleString('bn-BD')} ঘ.`);
+            if (m > 0) parts.push(`${m.toLocaleString('bn-BD')} মি.`);
+            if (s > 0 || parts.length === 0) parts.push(`${s.toLocaleString('bn-BD')} সে.`);
+            return parts.join(' ');
+        }
+
+        function formatBanglaDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleString('bn-BD', {
+                day: 'numeric', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function isTodayIso(iso) {
+            if (!iso) return false;
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return false;
+            const now = new Date();
+            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+        }
+
+        function isRecentlyOnline(lastSeenIso, status) {
+            if (status === 'ended') return false;
+            if (!lastSeenIso) return false;
+            const ms = Date.parse(lastSeenIso);
+            if (!ms) return false;
+            return (Date.now() - ms) <= 2 * 60 * 1000;
+        }
+
         function getRegisteredStudents() {
             try {
-                const raw = localStorage.getItem(SMS_STORAGE_KEYS.STUDENTS);
+                const cloudRaw = localStorage.getItem('alamin_cloud_students_directory');
+                const localRaw = localStorage.getItem(SMS_STORAGE_KEYS.STUDENTS);
+                const cloudList = cloudRaw ? JSON.parse(cloudRaw) : [];
+                const localList = localRaw ? JSON.parse(localRaw) : [];
+
+                const byKey = new Map();
+                localList.forEach(s => {
+                    if (!s) return;
+                    const k = (s.phone || s.id || '').trim();
+                    if (k) byKey.set(k, s);
+                });
+                cloudList.forEach(s => {
+                    if (!s) return;
+                    const k = (s.phone || s.id || '').trim();
+                    const prev = byKey.get(k) || {};
+                    if (k) byKey.set(k, { ...prev, ...s });
+                });
+
+                return Array.from(byKey.values()).sort((a, b) => {
+                    const ta = Date.parse(a.lastLoginAt || a.createdAt || '') || 0;
+                    const tb = Date.parse(b.lastLoginAt || b.createdAt || '') || 0;
+                    return tb - ta;
+                });
+            } catch {
+                return [];
+            }
+        }
+
+        function getCloudStudentSessions() {
+            try {
+                const raw = localStorage.getItem('alamin_cloud_student_sessions');
                 return raw ? JSON.parse(raw) : [];
             } catch {
                 return [];
             }
         }
 
+        async function manualRefreshStudentsCloud() {
+            if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncDirectorFromCloud === 'function') {
+                await window.DIRECTOR_NOTIFIER.syncDirectorFromCloud();
+            }
+            loadStudentList();
+        }
+
         function loadStudentList() {
             const students = getRegisteredStudents();
-            document.getElementById('stat-total-students').textContent = students.length;
-            renderStudentsTable(students);
+            const sessions = getCloudStudentSessions();
+
+            const onlineCount = students.filter(s => isRecentlyOnline(s.lastSeenAt)).length;
+            const todaySignupCount = students.filter(s => isTodayIso(s.createdAt)).length;
+            const todayLoginCount = sessions.filter(ses => isTodayIso(ses.loginAt)).length;
+
+            const statTotal = document.getElementById('stat-total-students');
+            if (statTotal) statTotal.textContent = students.length.toLocaleString('bn-BD');
+
+            const onlineHint = document.getElementById('stat-online-students-hint');
+            if (onlineHint) {
+                onlineHint.innerHTML = onlineCount > 0
+                    ? `<i class="fa-solid fa-circle text-[7px] text-emerald-400 animate-ping"></i> এখন অনলাইন: ${onlineCount.toLocaleString('bn-BD')} জন • বিস্তারিত দেখুন`
+                    : `<i class="fa-solid fa-circle text-[7px]"></i> ক্লিক করে বিস্তারিত ও লগইন সময় দেখুন`;
+            }
+
+            const tabBadge = document.getElementById('tab-badge-students');
+            if (tabBadge) tabBadge.textContent = students.length.toLocaleString('bn-BD');
+
+            const kpiTotal = document.getElementById('students-kpi-total');
+            const kpiOnline = document.getElementById('students-kpi-online');
+            const kpiSignup = document.getElementById('students-kpi-today-signup');
+            const kpiLogin = document.getElementById('students-kpi-today-login');
+            if (kpiTotal) kpiTotal.textContent = students.length.toLocaleString('bn-BD');
+            if (kpiOnline) kpiOnline.textContent = onlineCount.toLocaleString('bn-BD');
+            if (kpiSignup) kpiSignup.textContent = todaySignupCount.toLocaleString('bn-BD');
+            if (kpiLogin) kpiLogin.textContent = todayLoginCount.toLocaleString('bn-BD');
+
+            filterStudentList();
+            renderStudentSessionsTable(sessions);
         }
+
+        window.loadStudentList = loadStudentList;
+        window.renderStudentActivityDashboard = loadStudentList;
 
         function filterStudentList() {
             const allStudents = getRegisteredStudents();
-            const classFilter = document.getElementById('student-class-filter').value;
-            const searchKeyword = document.getElementById('student-search-input').value.toLowerCase().trim();
+            const classEl = document.getElementById('student-class-filter');
+            const actEl = document.getElementById('student-activity-filter');
+            const searchEl = document.getElementById('student-search-input');
+
+            const classFilter = classEl ? classEl.value : 'all';
+            const actFilter = actEl ? actEl.value : 'all';
+            const searchKeyword = searchEl ? searchEl.value.toLowerCase().trim() : '';
 
             const filtered = allStudents.filter(s => {
                 const matchesClass = (classFilter === 'all') || (String(s.classKey) === String(classFilter));
-                const matchesSearch = !searchKeyword || 
+                const matchesAct =
+                    actFilter === 'all' ? true :
+                    actFilter === 'online' ? isRecentlyOnline(s.lastSeenAt) :
+                    actFilter === 'today_signup' ? isTodayIso(s.createdAt) :
+                    actFilter === 'today_login' ? isTodayIso(s.lastLoginAt || s.lastSeenAt) : true;
+                const matchesSearch = !searchKeyword ||
                     (s.name && s.name.toLowerCase().includes(searchKeyword)) ||
                     (s.phone && s.phone.includes(searchKeyword)) ||
                     (s.id && s.id.toLowerCase().includes(searchKeyword)) ||
                     (s.institution && s.institution.toLowerCase().includes(searchKeyword));
-                return matchesClass && matchesSearch;
+                return matchesClass && matchesAct && matchesSearch;
             });
+
+            const countTag = document.getElementById('students-filtered-count-tag');
+            if (countTag) countTag.textContent = `${filtered.length.toLocaleString('bn-BD')} জন শিক্ষার্থী`;
 
             renderStudentsTable(filtered);
         }
@@ -1170,7 +1375,7 @@
             if (!tbody) return;
 
             if (students.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">কোনো শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থীরা ওয়েবসাইটে গিয়ে সরাসরি অ্যাকাউন্ট তৈরি করতে পারবে।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-500">কোনো শিক্ষার্থী পাওয়া যায়নি। শিক্ষার্থীরা ওয়েবসাইট বা অ্যাপে সাইন-আপ করলে এখানে সাথে সাথে চলে আসবে।</td></tr>`;
                 return;
             }
 
@@ -1182,21 +1387,80 @@
                 '12': 'দ্বাদশ শ্রেণি'
             };
 
-            tbody.innerHTML = students.map(s => `
+            tbody.innerHTML = students.map(s => {
+                const online = isRecentlyOnline(s.lastSeenAt);
+                const loginCount = Number(s.loginCount) || 0;
+                const lastLoginText = formatBanglaDateTime(s.lastLoginAt || s.createdAt);
+                const durationText = formatBanglaDuration(s.totalDurationSec || 0);
+                return `
                 <tr class="hover:bg-slate-800/40 transition">
-                    <td class="p-4 font-mono font-bold text-blue-400 whitespace-nowrap">${s.id}</td>
-                    <td class="p-4 font-bold text-white">${s.name}</td>
-                    <td class="p-4 font-mono text-slate-300">${s.phone}</td>
-                    <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold text-[11px]">${classLabels[s.classKey] || s.classKey}</span></td>
-                    <td class="p-4 text-slate-400 text-xs">${s.institution || '—'}</td>
-                    <td class="p-4 text-slate-500 text-[11px]">${s.createdAt ? new Date(s.createdAt).toLocaleDateString('bn-BD') : '—'}</td>
-                    <td class="p-4 text-right">
-                        <button onclick="resendStudentIdSms('${s.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg text-xs" title="ফোনে পুনরায় Student ID পাঠান">
+                    <td class="p-4 font-mono font-bold text-blue-400 whitespace-nowrap">${escHtml(s.id || '—')}</td>
+                    <td class="p-4">
+                        <div class="font-bold text-white">${escHtml(s.name || 'শিক্ষার্থী')}</div>
+                        <div class="text-[11px] text-slate-400">${escHtml(s.institution || 'প্রতিষ্ঠান উল্লেখ নেই')}</div>
+                    </td>
+                    <td class="p-4 font-mono text-slate-300 whitespace-nowrap">
+                        <a href="tel:${escHtml(s.phone)}" class="hover:text-emerald-400 transition">${escHtml(s.phone || '—')}</a>
+                    </td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold text-[11px]">${escHtml(classLabels[s.classKey] || s.classKey || '—')}</span></td>
+                    <td class="p-4 text-slate-300 text-[11px] whitespace-nowrap">${formatBanglaDateTime(s.createdAt)}</td>
+                    <td class="p-4 whitespace-nowrap">
+                        ${online
+                            ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> এখন অনলাইন</span>`
+                            : `<div class="text-[11px] text-slate-300">${lastLoginText}</div>`
+                        }
+                        <div class="text-[10px] text-slate-500 mt-0.5">${loginCount.toLocaleString('bn-BD')} বার লগইন</div>
+                    </td>
+                    <td class="p-4 font-mono font-bold text-cyan-300 whitespace-nowrap">${durationText}</td>
+                    <td class="p-4 text-right whitespace-nowrap">
+                        <button onclick="resendStudentIdSms('${escHtml(s.id)}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-blue-400 rounded-lg text-xs cursor-pointer" title="ফোনে পুনরায় Student ID পাঠান">
                             <i class="fa-solid fa-comment-sms"></i>
                         </button>
                     </td>
-                </tr>
-            `).join('');
+                </tr>`;
+            }).join('');
+        }
+
+        function renderStudentSessionsTable(sessions) {
+            const tbody = document.getElementById('student-sessions-table-body');
+            const tag = document.getElementById('sessions-count-tag');
+            if (tag) tag.textContent = `${(sessions || []).length.toLocaleString('bn-BD')}টি সেশন`;
+            if (!tbody) return;
+
+            if (!sessions || sessions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-500">এখনো কোনো লগইন সেশন রেকর্ড তৈরি হয়নি। শিক্ষার্থীরা লগইন করলে এখানে প্রতিবারের সময় ও অবস্থানকাল দেখা যাবে।</td></tr>`;
+                return;
+            }
+
+            const classLabels = {
+                '8': 'অষ্টম শ্রেণি',
+                '9': 'নবম শ্রেণি',
+                '10': 'দশম শ্রেণি',
+                '11': 'একাদশ শ্রেণি',
+                '12': 'দ্বাদশ শ্রেণি'
+            };
+
+            tbody.innerHTML = sessions.slice(0, 100).map(ses => {
+                const active = isRecentlyOnline(ses.lastSeenAt, ses.status);
+                return `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="p-4">
+                        <div class="font-bold text-white">${escHtml(ses.name || 'শিক্ষার্থী')}</div>
+                        <div class="font-mono text-[10px] text-blue-400">${escHtml(ses.studentId || '—')}</div>
+                    </td>
+                    <td class="p-4 font-mono text-slate-300 whitespace-nowrap">${escHtml(ses.phone || '—')}</td>
+                    <td class="p-4 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-semibold">${escHtml(classLabels[ses.classKey] || ses.classKey || '—')}</span></td>
+                    <td class="p-4 text-[11px] text-slate-300 whitespace-nowrap">${formatBanglaDateTime(ses.loginAt)}</td>
+                    <td class="p-4 text-[11px] text-slate-400 whitespace-nowrap">${formatBanglaDateTime(ses.lastSeenAt)}</td>
+                    <td class="p-4 font-mono font-bold text-amber-300 whitespace-nowrap">${formatBanglaDuration(ses.durationSec || 0)}</td>
+                    <td class="p-4 whitespace-nowrap">
+                        ${active
+                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">সক্রিয় (অনলাইন)</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">${ses.status === 'ended' ? 'লগআউট' : 'নিষ্ক্রিয়'}</span>`
+                        }
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
         async function resendStudentIdSms(studentId) {

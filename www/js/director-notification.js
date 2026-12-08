@@ -593,6 +593,52 @@
                 window.renderClass8DirectorDashboard();
             }
 
+            // Sync registered students & login session logs for Director Panel
+            if (Array.isArray(data.students)) {
+                try {
+                    const cloudStudents = data.students;
+                    let localStudents = [];
+                    try { localStudents = JSON.parse(localStorage.getItem('alamin_registered_students') || '[]'); } catch {}
+
+                    const byKey = new Map();
+                    localStudents.forEach(s => {
+                        if (!s) return;
+                        const k = (s.phone || s.id || '').trim();
+                        if (k) byKey.set(k, { ...s });
+                    });
+                    cloudStudents.forEach(cs => {
+                        if (!cs) return;
+                        const k = (cs.phone || cs.id || '').trim();
+                        const prev = byKey.get(k) || {};
+                        byKey.set(k, {
+                            ...prev,
+                            ...cs,
+                            passwordHash: prev.passwordHash || undefined,
+                            password: prev.password || undefined
+                        });
+                    });
+                    const mergedStudents = Array.from(byKey.values()).sort((a, b) => {
+                        const ta = Date.parse(a.lastLoginAt || a.createdAt || '') || 0;
+                        const tb = Date.parse(b.lastLoginAt || b.createdAt || '') || 0;
+                        return tb - ta;
+                    });
+                    localStorage.setItem('alamin_cloud_students_directory', JSON.stringify(mergedStudents));
+                } catch (e) {}
+            }
+
+            if (Array.isArray(data.sessions)) {
+                try {
+                    localStorage.setItem('alamin_cloud_student_sessions', JSON.stringify(data.sessions));
+                } catch (e) {}
+            }
+
+            if (typeof window.loadStudentList === 'function') {
+                window.loadStudentList();
+            }
+            if (typeof window.renderStudentActivityDashboard === 'function') {
+                window.renderStudentActivityDashboard();
+            }
+
             return data;
         } catch (err) {
             return null;
@@ -799,6 +845,178 @@
         return localRes;
     }
 
+    // =========================================================================
+    // STUDENT SIGN-UP, LOGIN & ACTIVE SESSION DURATION TRACKER
+    // =========================================================================
+    const TAB_SESSION_KEY = 'alamin_active_tab_session_v1';
+    let sessionTrackerTimer = null;
+    let visibleStartMs = (typeof document !== 'undefined' && document.visibilityState === 'visible') ? Date.now() : null;
+
+    function readTabSessionState() {
+        try {
+            const raw = sessionStorage.getItem(TAB_SESSION_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch { return null; }
+    }
+
+    function writeTabSessionState(st) {
+        try {
+            if (st) sessionStorage.setItem(TAB_SESSION_KEY, JSON.stringify(st));
+            else sessionStorage.removeItem(TAB_SESSION_KEY);
+        } catch {}
+    }
+
+    function accumulateVisibleSeconds() {
+        const state = readTabSessionState();
+        if (!state) return 0;
+        const now = Date.now();
+        if (visibleStartMs !== null) {
+            const diffSec = Math.max(0, Math.round((now - visibleStartMs) / 1000));
+            state.elapsedSec = (Number(state.elapsedSec) || 0) + diffSec;
+            visibleStartMs = (document.visibilityState === 'visible') ? now : null;
+            writeTabSessionState(state);
+        }
+        return Number(state.elapsedSec) || 0;
+    }
+
+    async function postStudentTelemetry(action, student, extra = {}, useBeacon = false) {
+        if (!student || (!student.phone && !student.id)) return null;
+        const payload = {
+            action,
+            studentId: student.id || '',
+            name: student.name || '',
+            phone: student.phone || '',
+            classKey: student.classKey || '',
+            institution: student.institution || '',
+            createdAt: student.createdAt || '',
+            ...extra
+        };
+        const url = getEnrollApiUrl();
+        const bodyStr = JSON.stringify(payload);
+
+        if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+            try {
+                const blob = new Blob([bodyStr], { type: 'application/json' });
+                if (navigator.sendBeacon(url, blob)) return { success: true };
+            } catch {}
+        }
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: bodyStr,
+                keepalive: !!useBeacon
+            });
+            if (!resp.ok) return null;
+            return await resp.json();
+        } catch {
+            return null;
+        }
+    }
+
+    function ensureTabSession(student) {
+        if (!student) return null;
+        let state = readTabSessionState();
+        if (!state || (state.studentId !== student.id && state.phone !== student.phone)) {
+            state = {
+                sessionId: 'SES_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000),
+                studentId: student.id || '',
+                phone: student.phone || '',
+                loginAt: new Date().toISOString(),
+                elapsedSec: 0
+            };
+            writeTabSessionState(state);
+        }
+        return state;
+    }
+
+    async function syncStudentSignupToCloud(student) {
+        if (!student) return null;
+        const ses = {
+            sessionId: 'SES_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000),
+            studentId: student.id || '',
+            phone: student.phone || '',
+            loginAt: new Date().toISOString(),
+            elapsedSec: 0
+        };
+        writeTabSessionState(ses);
+        visibleStartMs = Date.now();
+        startStudentSessionTracker();
+        return postStudentTelemetry('student_signup', student, { sessionId: ses.sessionId });
+    }
+
+    async function syncStudentLoginToCloud(student) {
+        if (!student) return null;
+        const ses = {
+            sessionId: 'SES_' + Date.now() + '_' + Math.floor(1000 + Math.random() * 9000),
+            studentId: student.id || '',
+            phone: student.phone || '',
+            loginAt: new Date().toISOString(),
+            elapsedSec: 0
+        };
+        writeTabSessionState(ses);
+        visibleStartMs = Date.now();
+        startStudentSessionTracker();
+        return postStudentTelemetry('student_login', student, { sessionId: ses.sessionId });
+    }
+
+    function sendSessionHeartbeat(ended = false, useBeacon = false) {
+        if (isCurrentDeviceDirector()) return;
+        const student = getActiveStudentSessionSafe();
+        if (!student) return;
+        const state = ensureTabSession(student);
+        const elapsedSec = accumulateVisibleSeconds();
+        return postStudentTelemetry('session_heartbeat', student, {
+            sessionId: state.sessionId,
+            loginAt: state.loginAt,
+            elapsedSec,
+            ended: !!ended
+        }, useBeacon);
+    }
+
+    function endStudentSessionInCloud() {
+        sendSessionHeartbeat(true, true);
+        writeTabSessionState(null);
+        if (sessionTrackerTimer) {
+            clearInterval(sessionTrackerTimer);
+            sessionTrackerTimer = null;
+        }
+    }
+
+    function startStudentSessionTracker() {
+        if (isCurrentDeviceDirector()) return;
+        const student = getActiveStudentSessionSafe();
+        if (!student) return;
+
+        const existing = readTabSessionState();
+        if (!existing || (existing.studentId !== student.id && existing.phone !== student.phone)) {
+            const fresh = ensureTabSession(student);
+            postStudentTelemetry('student_login', student, { sessionId: fresh.sessionId });
+        }
+
+        if (!sessionTrackerTimer) {
+            sessionTrackerTimer = setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    sendSessionHeartbeat(false, false);
+                }
+            }, 30000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    sendSessionHeartbeat(false, true);
+                    visibleStartMs = null;
+                } else {
+                    visibleStartMs = Date.now();
+                }
+            });
+
+            window.addEventListener('pagehide', () => {
+                sendSessionHeartbeat(false, true);
+            });
+        }
+    }
+
     window.DIRECTOR_NOTIFIER = {
         isCurrentDeviceDirector,
         playNotificationChime,
@@ -813,7 +1031,10 @@
         getAllPendingEnrollments,
         approveUnifiedEnrollment,
         rejectUnifiedEnrollment,
-        showInAppToast
+        showInAppToast,
+        syncStudentSignupToCloud,
+        syncStudentLoginToCloud,
+        endStudentSessionInCloud
     };
 
     if (broadcastChannel) {
@@ -846,6 +1067,7 @@
             syncDirectorFromCloud();
         } else {
             syncPendingLocalRequestsToCloud().then(() => syncStudentEnrollmentFromCloud());
+            startStudentSessionTracker();
         }
     });
 

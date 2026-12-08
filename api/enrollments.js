@@ -19,6 +19,8 @@ function emptyDb() {
             c8_mcq: [],
             sim_lab: []
         },
+        students: [],
+        sessions: [],
         directorPassHash: null,
         updatedAt: new Date().toISOString()
     };
@@ -39,6 +41,8 @@ async function readDb() {
                 c8_mcq: Array.isArray(parsed.enrolled?.c8_mcq) ? parsed.enrolled.c8_mcq : [],
                 sim_lab: Array.isArray(parsed.enrolled?.sim_lab) ? parsed.enrolled.sim_lab : []
             },
+            students: Array.isArray(parsed.students) ? parsed.students : [],
+            sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
             directorPassHash: parsed.directorPassHash || null,
             updatedAt: parsed.updatedAt || new Date().toISOString()
         };
@@ -112,6 +116,8 @@ module.exports = async function handler(req, res) {
                     success: true,
                     requests: db.requests,
                     enrolled: db.enrolled,
+                    students: db.students || [],
+                    sessions: db.sessions || [],
                     updatedAt: db.updatedAt
                 });
             }
@@ -295,6 +301,112 @@ module.exports = async function handler(req, res) {
                         message: 'রিকোয়েস্ট বাতিল করা হয়েছে।'
                     });
                 }
+            }
+
+            if (action === 'student_signup' || action === 'student_login' || action === 'session_heartbeat') {
+                const nowIso = new Date().toISOString();
+                const cleanPhone = normalizePhone(body.phone || '');
+                const cleanId = String(body.studentId || body.id || '').trim().slice(0, 60);
+
+                if (!cleanPhone && !cleanId) {
+                    return res.status(400).json({ success: false, message: 'Student phone or ID required.' });
+                }
+
+                db.students = Array.isArray(db.students) ? db.students : [];
+                db.sessions = Array.isArray(db.sessions) ? db.sessions : [];
+
+                let student = db.students.find(s =>
+                    (cleanPhone && normalizePhone(s.phone) === cleanPhone) ||
+                    (cleanId && String(s.id || '').trim().toLowerCase() === cleanId.toLowerCase())
+                );
+
+                if (!student) {
+                    student = {
+                        id: cleanId || ('AP-' + (cleanPhone ? cleanPhone.slice(-4) : Date.now())),
+                        name: String(body.name || 'শিক্ষার্থী').trim().slice(0, 80),
+                        phone: cleanPhone || '',
+                        classKey: String(body.classKey || '').trim().slice(0, 12),
+                        institution: String(body.institution || '').trim().slice(0, 120),
+                        createdAt: body.createdAt || nowIso,
+                        lastLoginAt: nowIso,
+                        lastSeenAt: nowIso,
+                        totalDurationSec: 0,
+                        loginCount: 0
+                    };
+                    db.students.unshift(student);
+                } else {
+                    if (cleanId && !student.id) student.id = cleanId;
+                    if (body.name) student.name = String(body.name).trim().slice(0, 80);
+                    if (cleanPhone && !student.phone) student.phone = cleanPhone;
+                    if (body.classKey) student.classKey = String(body.classKey).trim().slice(0, 12);
+                    if (body.institution) student.institution = String(body.institution).trim().slice(0, 120);
+                }
+
+                const sessionId = String(body.sessionId || '').trim().slice(0, 80);
+
+                if (action === 'student_signup' || action === 'student_login') {
+                    student.lastLoginAt = nowIso;
+                    student.lastSeenAt = nowIso;
+                    student.loginCount = (Number(student.loginCount) || 0) + 1;
+
+                    if (sessionId) {
+                        let existingSes = db.sessions.find(x => x.sessionId === sessionId);
+                        if (!existingSes) {
+                            db.sessions.unshift({
+                                sessionId,
+                                studentId: student.id,
+                                name: student.name,
+                                phone: student.phone,
+                                classKey: student.classKey,
+                                loginAt: nowIso,
+                                lastSeenAt: nowIso,
+                                durationSec: 0,
+                                status: 'active'
+                            });
+                            if (db.sessions.length > 500) db.sessions = db.sessions.slice(0, 500);
+                        } else {
+                            existingSes.lastSeenAt = nowIso;
+                            existingSes.status = 'active';
+                        }
+                    }
+                } else if (action === 'session_heartbeat') {
+                    student.lastSeenAt = nowIso;
+                    if (!student.lastLoginAt) student.lastLoginAt = nowIso;
+                    if (!student.loginCount) student.loginCount = 1;
+
+                    const reportedSec = Math.max(0, Math.min(86400, Math.round(Number(body.elapsedSec) || 0)));
+                    if (sessionId) {
+                        let ses = db.sessions.find(x => x.sessionId === sessionId);
+                        if (!ses) {
+                            ses = {
+                                sessionId,
+                                studentId: student.id,
+                                name: student.name,
+                                phone: student.phone,
+                                classKey: student.classKey,
+                                loginAt: body.loginAt || nowIso,
+                                lastSeenAt: nowIso,
+                                durationSec: reportedSec,
+                                status: body.ended ? 'ended' : 'active'
+                            };
+                            db.sessions.unshift(ses);
+                            if (db.sessions.length > 500) db.sessions = db.sessions.slice(0, 500);
+                            student.totalDurationSec = (Number(student.totalDurationSec) || 0) + reportedSec;
+                        } else {
+                            const prevSec = Number(ses.durationSec) || 0;
+                            const nextSec = Math.max(prevSec, reportedSec);
+                            const delta = Math.max(0, Math.min(600, nextSec - prevSec));
+                            ses.durationSec = prevSec + delta;
+                            ses.lastSeenAt = nowIso;
+                            if (body.ended) ses.status = 'ended';
+                            else ses.status = 'active';
+                            student.totalDurationSec = (Number(student.totalDurationSec) || 0) + delta;
+                        }
+                    }
+                }
+
+                await writeDb(db);
+                return res.status(200).json({ success: true });
             }
 
             if (action === 'update_director_hash') {

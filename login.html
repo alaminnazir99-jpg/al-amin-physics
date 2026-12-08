@@ -19,6 +19,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <script src="js/firebase-config.js"></script>
+    <script src="js/director-notification.js"></script>
 </head>
 <body class="bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-blue-600 selection:text-white">
 
@@ -510,6 +511,15 @@
 
             pendingSignup = null;
 
+            if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud === 'function') {
+                try {
+                    await Promise.race([
+                        window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud(newStudent),
+                        new Promise(r => setTimeout(r, 2500))
+                    ]);
+                } catch {}
+            }
+
             alert(`অভিনন্দন, ${name}!\nআপনার অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে এবং মোবাইল নম্বর ভেরিফাইড হয়েছে।\n\nআপনার স্টুডেন্ট আইডি: ${studentId}\nআপনাকে সরাসরি ক্লাসরুমে প্রবেশ করানো হচ্ছে...`);
             window.location.replace(getRedirectTarget());
         }
@@ -565,6 +575,14 @@
                     localStorage.setItem('alamin_registered_students', JSON.stringify(students));
                 }
                 localStorage.setItem('alamin_active_student_session', JSON.stringify(matched));
+                if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncStudentLoginToCloud === 'function') {
+                    try {
+                        await Promise.race([
+                            window.DIRECTOR_NOTIFIER.syncStudentLoginToCloud(matched),
+                            new Promise(r => setTimeout(r, 2000))
+                        ]);
+                    } catch {}
+                }
                 errBox.classList.add('hidden');
                 window.location.replace(getRedirectTarget());
             } else {

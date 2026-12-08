@@ -2814,6 +2814,10 @@ async function handleOtpVerificationSubmit(e) {
         localStorage.setItem('alamin_registered_students', JSON.stringify(students));
     } catch {}
 
+    if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud === 'function') {
+        window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud(newStudent);
+    }
+
     // Send Welcome SMS with Student ID
     const welcomeMsg = `Al amin Physics: Welcome ${name.split(' ')[0]}! Account verified. Your Student ID is ${studentId}. Use this phone & your password to login.`;
     if (typeof sendSmsNotification === 'function') {
@@ -2876,7 +2880,7 @@ function resendRegistrationOtp() {
 }
 
 // 3. STEP 3: Handle Login
-function handleWallLoginSubmit(e) {
+async function handleWallLoginSubmit(e) {
     e.preventDefault();
     const idOrPhone = document.getElementById('wall-login-id').value.trim();
     const pass = document.getElementById('wall-login-pass').value.trim();
@@ -2905,13 +2909,24 @@ function handleWallLoginSubmit(e) {
         if (raw) students = JSON.parse(raw);
     } catch {}
 
-    const matched = students.find(s => 
+    let enteredHash = '';
+    try {
+        if (window.crypto && window.crypto.subtle) {
+            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
+            enteredHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+    } catch {}
+
+    const matched = students.find(s =>
         (s.id.toLowerCase() === idOrPhone.toLowerCase() || s.phone === cleanInput || s.phone === idOrPhone) &&
-        String(s.password) === String(pass)
+        ((s.passwordHash && enteredHash && s.passwordHash === enteredHash) || (s.password && String(s.password) === String(pass)))
     );
 
     if (matched) {
         setActiveStudentSession(matched);
+        if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncStudentLoginToCloud === 'function') {
+            window.DIRECTOR_NOTIFIER.syncStudentLoginToCloud(matched);
+        }
         if (errBox) errBox.classList.add('hidden');
         const wall = document.getElementById('student-login-wall');
         if (wall) wall.classList.add('hidden');
@@ -2975,6 +2990,9 @@ function setActiveStudentSession(student) {
 
 function logoutStudent() {
     if (confirm('আপনি কি সত্যিই লগআউট করতে চান?')) {
+        if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.endStudentSessionInCloud === 'function') {
+            window.DIRECTOR_NOTIFIER.endStudentSessionInCloud();
+        }
         localStorage.removeItem('alamin_active_student_session');
         studentUser = null;
         lsSet(LS.STUDENT_USER, null);
@@ -3135,6 +3153,10 @@ async function handleStudentRegisterSubmit(e) {
     try {
         localStorage.setItem('alamin_registered_students', JSON.stringify(students));
     } catch {}
+
+    if (window.DIRECTOR_NOTIFIER && typeof window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud === 'function') {
+        window.DIRECTOR_NOTIFIER.syncStudentSignupToCloud(newStudent);
+    }
 
     if (submitBtn) {
         submitBtn.disabled = true;
